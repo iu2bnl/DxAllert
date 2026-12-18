@@ -84,7 +84,7 @@ public enum QslFlags { None = 0, Card = 1, Lotw = 2, Eqsl = 4 }
 /// Data, conferme, zone CQ/ITU, IOTA e locatore servono ai diplomi.</summary>
 public sealed record WorkedEntry(string Callsign, string Band, string Mode, string DxccName, string State = "", string County = "",
     DateTime? Date = null, QslFlags Qsl = QslFlags.None, int CqZone = 0, int ItuZone = 0, string Iota = "", string Grid = "",
-    string AwardRefs = "")
+    string AwardRefs = "", double? Lat = null, double? Lon = null)
 {
     /// <summary>Riferimenti dei diplomi assegnati da Log4OM (campo APP_L4ONG_QSO_AWARD_REFERENCES).</summary>
     public IEnumerable<AwardRef> Refs => AwardRef.Unpack(AwardRefs);

@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel vm)
     {
         InitializeComponent();
+        RestorePlacement();
         _vm = vm;
         DataContext = vm;
         vm.MapDataChanged += json => { if (_mapReady) _ = RunMapScript($"dxUpdate({json})"); };
@@ -183,7 +184,14 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- prefetture giapponesi e province cinesi
 
-    private bool _japanStarted, _chinaStarted, _japanReady, _chinaReady, _italyStarted, _italyReady;
+    private bool _japanStarted, _chinaStarted, _japanReady, _chinaReady, _italyStarted, _italyReady, _refsStarted, _refsReady;
+
+    private void RefsMap_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_refsStarted) return;
+        _refsStarted = true;
+        StartRegionMap(RefsMap, RefsMessage, "WebView2Refs", "refs", () => _refsReady = true, "refs.html");
+    }
 
     private void ItalyMap_Loaded(object sender, RoutedEventArgs e)
     {
@@ -207,7 +215,8 @@ public partial class MainWindow : Window
     }
 
     // Come la mappa delle contee: si inizializza la prima volta che la scheda viene aperta.
-    private async void StartRegionMap(WebView2 view, System.Windows.Controls.TextBlock message, string profile, string set, Action ready)
+    private async void StartRegionMap(WebView2 view, System.Windows.Controls.TextBlock message, string profile, string set, Action ready,
+        string page = "")
     {
         try
         {
@@ -232,7 +241,7 @@ public partial class MainWindow : Window
                 message.Visibility = Visibility.Collapsed;
                 PushRegions();
             };
-            core.Navigate($"https://{MapHost}/regions.html?set={set}");
+            core.Navigate(page.Length > 0 ? $"https://{MapHost}/{page}" : $"https://{MapHost}/regions.html?set={set}");
         }
         catch (Exception ex)
         {
@@ -249,8 +258,53 @@ public partial class MainWindow : Window
             if (_japanReady) await JapanMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("jp")})");
             if (_chinaReady) await ChinaMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("cn")})");
             if (_italyReady) await ItalyMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("it")})");
+            if (_refsReady) await RefsMap.ExecuteScriptAsync($"refsUpdate({_vm.BuildRefsJson()})");
         }
         catch (Exception ex) { Log.Warn($"Mappa prefetture/province: {ex.Message}"); }
+    }
+
+    // ---------------------------------------------------------------- dimensione e posizione della finestra
+
+    private sealed record Placement(double Left, double Top, double Width, double Height, bool Maximized);
+    private static string PlacementFile => Path.Combine(AppPaths.DataDir, "window.json");
+
+    /// <summary>Riapre la finestra dove l'utente l'aveva lasciata; la prima volta, su uno schermo grande
+    /// (almeno 1600×900 utili, es. 1920×1080), la apre a schermo intero.</summary>
+    private void RestorePlacement()
+    {
+        try
+        {
+            if (File.Exists(PlacementFile) && JsonSerializer.Deserialize<Placement>(File.ReadAllText(PlacementFile)) is { } p &&
+                p.Width >= MinWidth && p.Height >= MinHeight &&
+                p.Left + 100 < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth &&
+                p.Top + 50 < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight &&
+                p.Left + p.Width > SystemParameters.VirtualScreenLeft + 100 && p.Top >= SystemParameters.VirtualScreenTop - 10)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                (Left, Top, Width, Height) = (p.Left, p.Top, p.Width, p.Height);
+                if (p.Maximized) WindowState = WindowState.Maximized;
+                return;
+            }
+        }
+        catch (Exception ex) { Log.Warn($"Posizione della finestra non letta: {ex.Message}"); }
+        var area = SystemParameters.WorkArea;
+        Width = Math.Min(Width, area.Width - 40);
+        Height = Math.Min(Height, area.Height - 40);
+        if (area.Width >= 1600 && area.Height >= 900) WindowState = WindowState.Maximized;
+    }
+
+    /// <summary>Salva dimensione e posizione (quelle "normali" anche se la finestra è a schermo intero).</summary>
+    public void SavePlacement()
+    {
+        try
+        {
+            var b = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+            if (b.IsEmpty || b.Width < 100) return;
+            Directory.CreateDirectory(AppPaths.DataDir);
+            File.WriteAllText(PlacementFile, JsonSerializer.Serialize(
+                new Placement(b.Left, b.Top, b.Width, b.Height, WindowState == WindowState.Maximized)));
+        }
+        catch (Exception ex) { Log.Warn($"Posizione della finestra non salvata: {ex.Message}"); }
     }
 
     private async void PushCounties()

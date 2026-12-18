@@ -56,6 +56,20 @@ public class RegionTests
         Assert.Equal(expected, ItalyProvinces.Of(Qso(call, state, refs), entity));
 
     [Fact]
+    public void AdifReadsReferenceFieldsAndPosition()
+    {
+        const string l4o = """[{"AC":"IOTA","R":"EU-005","G":"EU-005"}]""";
+        var e = Assert.Single(AdifParser.Parse(
+            "<CALL:5>G4ABC<BAND:3>20m<MODE:3>SSB<IOTA:6>EU-005<SOTA_REF:9>G/LD-001<POTA_REF:21>GB-0001,GB-0002@GB-ENG" +
+            "<SIG:3>IIA<SIG_INFO:6>SI-001<LAT:11>N045 30.000<LON:11>W009 15.000" +
+            $"<APP_L4ONG_QSO_AWARD_REFERENCES:{l4o.Length}>{l4o}<EOR>"));
+        var refs = e.Refs.Select(r => $"{r.Award}:{r.Ref}").ToList();
+        Assert.Equal(new[] { "IOTA:EU-005", "SOTA:G/LD-001", "POTA:GB-0001", "POTA:GB-0002", "IIA:SI-001" }, refs);   // IOTA una volta sola
+        Assert.Equal(45.5, e.Lat);
+        Assert.Equal(-9.25, e.Lon);
+    }
+
+    [Fact]
     public void AdifKeepsLog4OmReferences()
     {
         const string refs = """[{"AC":"JCC","R":"2501","SUB":[]},{"AC":"DXCC_QSL","R":"339"}]""";

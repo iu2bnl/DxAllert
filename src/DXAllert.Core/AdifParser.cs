@@ -68,8 +68,11 @@ public static class AdifParser
             var iota = fields.GetValueOrDefault("IOTA", "").ToUpperInvariant();
             var grid = fields.GetValueOrDefault("GRIDSQUARE", "").ToUpperInvariant();
             var refs = Log4OmRefs(fields.GetValueOrDefault("APP_L4ONG_QSO_AWARD_REFERENCES", ""));
+            refs = AddFieldRefs(refs, fields, iota);
+            var lat = Location(fields.GetValueOrDefault("LAT", ""));
+            var lon = Location(fields.GetValueOrDefault("LON", ""));
 
-            results.Add(new WorkedEntry(call, band, mode, country, state, county, date, qsl, cq, itu, iota, grid, refs));
+            results.Add(new WorkedEntry(call, band, mode, country, state, county, date, qsl, cq, itu, iota, grid, refs, lat, lon));
         }
         return results;
     }
@@ -94,6 +97,44 @@ public static class AdifParser
             return AwardRef.Pack(refs);
         }
         catch (System.Text.Json.JsonException) { return ""; }
+    }
+
+    /// <summary>Riferimenti dai campi ADIF standard (IOTA, SOTA_REF, POTA_REF, WWFF_REF, SIG/SIG_INFO), in aggiunta a quelli
+    /// di Log4OM e senza doppioni.</summary>
+    private static string AddFieldRefs(string packed, Dictionary<string, string> f, string iota)
+    {
+        var refs = AwardRef.Unpack(packed).ToList();
+        void Add(string award, string value)
+        {
+            foreach (var v in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var r = v.ToUpperInvariant();
+                // POTA può avere "US-1234@US-OH": conta il parco
+                var at = r.IndexOf('@');
+                if (at > 0) r = r[..at];
+                if (!refs.Any(x => x.Award == award && x.Ref.Equals(r, StringComparison.OrdinalIgnoreCase)))
+                    refs.Add(new AwardRef(award, r, "", ""));
+            }
+        }
+        if (iota.Length > 0) Add("IOTA", iota);
+        Add("SOTA", f.GetValueOrDefault("SOTA_REF", ""));
+        Add("POTA", f.GetValueOrDefault("POTA_REF", ""));
+        Add("WWFF", f.GetValueOrDefault("WWFF_REF", ""));
+        var sig = f.GetValueOrDefault("SIG", "").Trim().ToUpperInvariant();
+        if (sig.Length > 0) Add(sig, f.GetValueOrDefault("SIG_INFO", ""));
+        return AwardRef.Pack(refs);
+    }
+
+    /// <summary>Coordinata ADIF "N045 30.123" (gradi e minuti) in gradi decimali.</summary>
+    public static double? Location(string s)
+    {
+        s = s.Trim().ToUpperInvariant();
+        if (s.Length < 5 || "NSEW".IndexOf(s[0]) < 0) return null;
+        var parts = s[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !int.TryParse(parts[0], out var deg) ||
+            !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var min)) return null;
+        var v = deg + min / 60;
+        return s[0] is 'S' or 'W' ? -v : v;
     }
 
     // "Y" (ricevuta) o "V" (verificata) valgono come conferma.

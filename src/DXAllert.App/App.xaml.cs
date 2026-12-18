@@ -63,6 +63,7 @@ public partial class App : Application
         {
             // Chiudere la finestra non chiude il programma: resta nell'area di notifica.
             args.Cancel = true;
+            _window.SavePlacement();
             _window.Hide();
             if (_trayHintShown) return;
             _trayHintShown = true;
@@ -117,6 +118,7 @@ public partial class App : Application
     private void ExitApp(string? installer = null, string installerArgs = "")
     {
         Log.Info(installer is null ? "DXAllert chiuso dall'utente" : $"DXAllert chiuso per l'aggiornamento: {installer}");
+        if (_window is { IsVisible: true }) _window.SavePlacement();
         _vm?.Shutdown();
         if (_tray is not null)
         {

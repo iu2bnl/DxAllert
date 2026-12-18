@@ -76,6 +76,8 @@ public sealed class Repository
         AddColumnIfMissing("worked_log", "iota", "TEXT NOT NULL DEFAULT ''");
         AddColumnIfMissing("worked_log", "grid", "TEXT NOT NULL DEFAULT ''");
         AddColumnIfMissing("worked_log", "award_refs", "TEXT NOT NULL DEFAULT ''");
+        AddColumnIfMissing("worked_log", "lat", "REAL");
+        AddColumnIfMissing("worked_log", "lon", "REAL");
     }
 
     /// <summary>Aggiorna i database creati da versioni precedenti.</summary>
@@ -198,8 +200,8 @@ public sealed class Repository
             del.CommandText = "DELETE FROM worked_log";
             del.ExecuteNonQuery();
             using var ins = c.CreateCommand();
-            ins.CommandText = "INSERT INTO worked_log(callsign,band,mode,dxcc_name,state,county,qso_date,qsl,cqz,ituz,iota,grid,award_refs) " +
-                              "VALUES($c,$b,$m,$e,$s,$n,$d,$q,$z,$i,$o,$g,$r)";
+            ins.CommandText = "INSERT INTO worked_log(callsign,band,mode,dxcc_name,state,county,qso_date,qsl,cqz,ituz,iota,grid,award_refs,lat,lon) " +
+                              "VALUES($c,$b,$m,$e,$s,$n,$d,$q,$z,$i,$o,$g,$r,$la,$lo)";
             foreach (var e in entries)
             {
                 ins.Parameters.Clear();
@@ -216,6 +218,8 @@ public sealed class Repository
                 ins.Parameters.AddWithValue("$o", e.Iota);
                 ins.Parameters.AddWithValue("$g", e.Grid);
                 ins.Parameters.AddWithValue("$r", e.AwardRefs);
+                ins.Parameters.AddWithValue("$la", e.Lat is { } la ? la : DBNull.Value);
+                ins.Parameters.AddWithValue("$lo", e.Lon is { } lo ? lo : DBNull.Value);
                 ins.ExecuteNonQuery();
             }
             t.Commit();
@@ -229,12 +233,13 @@ public sealed class Repository
         {
             using var c = Open();
             using var cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT callsign, band, mode, dxcc_name, state, county, qso_date, qsl, cqz, ituz, iota, grid, award_refs FROM worked_log";
+            cmd.CommandText = "SELECT callsign, band, mode, dxcc_name, state, county, qso_date, qsl, cqz, ituz, iota, grid, award_refs, lat, lon FROM worked_log";
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 list.Add(new WorkedEntry(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5),
                     DateTime.TryParseExact(r.GetString(6), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null,
-                    (QslFlags)r.GetInt32(7), r.GetInt32(8), r.GetInt32(9), r.GetString(10), r.GetString(11), r.GetString(12)));
+                    (QslFlags)r.GetInt32(7), r.GetInt32(8), r.GetInt32(9), r.GetString(10), r.GetString(11), r.GetString(12),
+                    r.IsDBNull(13) ? null : r.GetDouble(13), r.IsDBNull(14) ? null : r.GetDouble(14)));
         }
         return list;
     }

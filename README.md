@@ -35,6 +35,8 @@ reale (spot dal DX cluster) e quelle pianificate.
   - **Italia**: province italiane lavorate (diploma WAIP dell'ARI), dal riferimento WAIP di Log4OM o dal campo STATE.
   - **Giappone**: prefetture giapponesi lavorate (diploma WAJA della JARL).
   - **Cina**: province cinesi lavorate (31 province e regioni più Taiwan, Hong Kong e Macao).
+  - **IIA · WAIL · DLI · IOTA · SOTA · POTA**: isole italiane, fari, laghi, isole IOTA, vette e parchi collegati,
+    con conteggio, conferme e mappa.
 - **QRZ.com**: scheda del nominativo selezionato nel riquadro a destra, ridimensionabile.
 - **Log ADIF**: importando il proprio log, la colonna "Già collegata" indica nominativi ed
   entità DXCC già fatti, con banda e modo.
@@ -227,6 +229,22 @@ questi dati compaiono nell'elenco «Prefettura non nota».
 Macao dall'entità DXCC. Altrimenti è ricavata dal nominativo (cifra del distretto e prima lettera del
 suffisso, per esempio BG7I… = Guangdong) ed è segnata come stima. Lo schema dei nominativi e le regole di
 WAPC e CNPA non sono stati verificati su un documento ufficiale.
+
+## Isole, fari, laghi, vette e parchi
+
+La sottoscheda Diplomi > IIA · WAIL · DLI · IOTA · SOTA · POTA conta i riferimenti collegati di ciascun diploma.
+I riferimenti vengono dal file ADIF: da Log4OM (campo `APP_L4ONG_QSO_AWARD_REFERENCES`, se il diploma è attivo
+nel suo Award Manager) e dai campi standard `IOTA`, `SOTA_REF`, `POTA_REF` e `SIG`/`SIG_INFO` (per esempio
+SIG = IIA, SIG_INFO = il riferimento). Un riferimento è verde se almeno un suo QSO è confermato (QSL, LoTW o
+eQSL). Sulla mappa ogni riferimento è nella posizione della stazione collegata scritta nel log (`LAT`/`LON`),
+non in quella ufficiale.
+
+## Schermo
+
+Le tabelle sono pensate per uno schermo 1920×1080: in On Air e Attive ora tutte le colonne stanno nella
+larghezza, e COMMENTO e ULTIMO SPOT si allargano nello spazio che resta. Su schermi grandi la finestra si apre
+a schermo intero la prima volta; poi DXAllert ricorda dimensione, posizione e schermo intero (file
+`window.json` nella cartella dati).
 
 ## Suono dell'avviso
 

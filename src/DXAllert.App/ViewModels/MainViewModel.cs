@@ -457,6 +457,50 @@ public partial class MainViewModel : ObservableObject
 
     private static int BandOrder(string band) => Array.IndexOf(BandPlan.AllBands, band) is var i and >= 0 ? i : 99;
 
+    // ---------------------------------------------------------------- diplomi a riferimenti (isole, fari, laghi, vette, parchi)
+
+    private static readonly (string Code, string Name, string Url)[] RefAwards =
+    {
+        ("IIA", "IIA – Isole italiane", ""),
+        ("WAIL", "WAIL – Fari italiani", ""),
+        ("DLI", "DLI – Laghi italiani", ""),
+        ("IOTA", "IOTA – Islands On The Air", "https://www.iota-world.org/"),
+        ("SOTA", "SOTA – Summits On The Air", "https://www.sota.org.uk/"),
+        ("POTA", "POTA – Parks On The Air", "https://pota.app/"),
+    };
+
+    /// <summary>Riferimenti collegati per refs.html: dai riferimenti di Log4OM e dai campi ADIF (IOTA, SOTA_REF,
+    /// POTA_REF, SIG/SIG_INFO); la posizione sulla mappa è quella (LAT/LON) dei QSO.</summary>
+    public string BuildRefsJson()
+    {
+        var awards = RefAwards.Select(a =>
+        {
+            var hits = _workedEntries
+                .SelectMany(e => e.Refs.Where(r => r.Award.Equals(a.Code, StringComparison.OrdinalIgnoreCase)).Select(r => (e, r)))
+                .GroupBy(x => x.r.Ref.ToUpperInvariant())
+                .Select(g =>
+                {
+                    var pos = g.Where(x => x.e.Lat is not null && x.e.Lon is not null).ToList();
+                    return new
+                    {
+                        r = g.Key,
+                        g = g.Select(x => x.r.Group).FirstOrDefault(s => s.Length > 0 && !s.Equals(g.Key, StringComparison.OrdinalIgnoreCase)) ?? "",
+                        qsos = g.Count(),
+                        conf = g.Any(x => x.r.Confirmed || x.e.Qsl != QslFlags.None),
+                        bands = string.Join(" ", g.Select(x => x.e.Band).Distinct().OrderBy(BandOrder)),
+                        calls = string.Join(", ", g.Select(x => x.e.Callsign).Distinct().Take(6)),
+                        last = g.Max(x => x.e.Date)?.ToString("dd/MM/yyyy") ?? "",
+                        lat = pos.Count > 0 ? Math.Round(pos.Average(x => x.e.Lat!.Value), 3) : (double?)null,
+                        lon = pos.Count > 0 ? Math.Round(pos.Average(x => x.e.Lon!.Value), 3) : (double?)null,
+                    };
+                })
+                .OrderBy(x => x.r, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            return new { code = a.Code, name = a.Name, url = a.Url, refs = hits };
+        });
+        return JsonSerializer.Serialize(new { dark = _settings.DarkTheme, logLoaded = _workedEntries.Count > 0, awards });
+    }
+
     // ---------------------------------------------------------------- prefetture giapponesi e province cinesi
 
     /// <summary>Dati per regions.html: "jp" prefetture giapponesi (WAJA), "cn" province cinesi, "it" province italiane (WAIP).</summary>
