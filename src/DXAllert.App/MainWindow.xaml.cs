@@ -183,7 +183,14 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- prefetture giapponesi e province cinesi
 
-    private bool _japanStarted, _chinaStarted, _japanReady, _chinaReady;
+    private bool _japanStarted, _chinaStarted, _japanReady, _chinaReady, _italyStarted, _italyReady;
+
+    private void ItalyMap_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_italyStarted) return;
+        _italyStarted = true;
+        StartRegionMap(ItalyMap, ItalyMessage, "WebView2Italy", "it", () => _italyReady = true);
+    }
 
     private void JapanMap_Loaded(object sender, RoutedEventArgs e)
     {
@@ -241,6 +248,7 @@ public partial class MainWindow : Window
         {
             if (_japanReady) await JapanMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("jp")})");
             if (_chinaReady) await ChinaMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("cn")})");
+            if (_italyReady) await ItalyMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("it")})");
         }
         catch (Exception ex) { Log.Warn($"Mappa prefetture/province: {ex.Message}"); }
     }

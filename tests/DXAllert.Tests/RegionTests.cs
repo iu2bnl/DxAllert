@@ -46,6 +46,15 @@ public class RegionTests
         Assert.Null(ChinaProvinces.Of(Qso("JA1AA"), "Japan"));
     }
 
+    [Theory]
+    [InlineData("I4ABC", "Italy", "WAIP\tBO\tEMILIA-ROMAGNA\t", "", "BO")]
+    [InlineData("IK0ABC", "Italy", "WAIP\tROMA\tLAZIO\t", "", "RM")]     // Log4OM a volte scrive ROMA
+    [InlineData("IS0ABC", "Sardinia", "", "ss", "SS")]                   // dal campo STATE
+    [InlineData("IK2ABC", "Italy", "", "", null)]                        // il nominativo non dice la provincia
+    [InlineData("F5ABC", "France", "WAIP\tBO\t\t", "", null)]
+    public void ItalianProvince(string call, string entity, string refs, string state, string? expected) =>
+        Assert.Equal(expected, ItalyProvinces.Of(Qso(call, state, refs), entity));
+
     [Fact]
     public void AdifKeepsLog4OmReferences()
     {

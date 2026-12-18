@@ -55,7 +55,7 @@ public partial class App : Application
         _vm = new MainViewModel();
         ApplyTheme(_vm.Settings.DarkTheme);
         _vm.ThemeChanged += ApplyTheme;
-        _vm.AlertRaised += alert => Notifier.Show(alert, _vm.Settings.AlertSound);
+        _vm.AlertRaised += alert => Notifier.Show(alert, _vm.Settings.AlertSound, _vm.Settings.AlertSoundKind, _vm.Settings.AlertSoundFile);
         _vm.UpdateReady += (installer, args) => Dispatcher.BeginInvoke(() => ExitApp(installer, args));
 
         _window = new MainWindow(_vm);

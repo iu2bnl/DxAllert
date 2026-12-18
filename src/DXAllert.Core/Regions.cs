@@ -23,6 +23,33 @@ public static class JapanPrefectures
         call.ToUpperInvariant().Split('/').OrderByDescending(p => p.Length).First();
 }
 
+/// <summary>Provincia italiana di un QSO, per il WAIP dell'ARI: sigla automobilistica (MI, RM, BZ…).</summary>
+public static class ItalyProvinces
+{
+    // Sigle scritte in modo diverso dai programmi di log o cambiate nel tempo.
+    private static readonly Dictionary<string, string> Alias = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ROMA"] = "RM", ["FO"] = "FC", ["PS"] = "PU", ["AOSTA"] = "AO",
+    };
+
+    /// <summary>Sigla della provincia, o null se il log non la indica. Prima il riferimento WAIP di Log4OM,
+    /// poi il campo STATE (se è una sigla di due lettere). Dal nominativo italiano la provincia non si ricava.</summary>
+    public static string? Of(WorkedEntry e, string? entity)
+    {
+        if (entity is not ("Italy" or "Sardinia")) return null;
+        foreach (var r in e.Refs)
+            if (r.Award == "WAIP" && Clean(r.Ref) is { } p) return p;
+        return Clean(e.State);
+    }
+
+    private static string? Clean(string raw)
+    {
+        var s = raw.Trim().ToUpperInvariant();
+        if (Alias.TryGetValue(s, out var a)) return a;
+        return s.Length == 2 && s.All(char.IsLetter) ? s : null;
+    }
+}
+
 /// <summary>Provincia cinese di un QSO: le 31 province e regioni della Cina continentale più Taiwan, Hong Kong e Macao.</summary>
 public static class ChinaProvinces
 {

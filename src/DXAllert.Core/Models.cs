@@ -61,6 +61,10 @@ public sealed class AppSettings
     public bool AlertOnSpot { get; set; } = true;
     public bool AlertOnlyFavorites { get; set; }
     public bool AlertSound { get; set; } = true;
+    /// <summary>Suono dell'avviso: 0 "DX" in telegrafia, 1 tre toni, 2 suono di Windows, 3 file WAV scelto dall'utente.</summary>
+    public int AlertSoundKind { get; set; }
+    /// <summary>File WAV per AlertSoundKind = 3.</summary>
+    public string AlertSoundFile { get; set; } = "";
     /// <summary>Controlla all'avvio (e ogni giorno) se su GitHub c'è una versione nuova.</summary>
     public bool CheckUpdates { get; set; } = true;
     /// <summary>Versione che l'utente ha scelto di saltare.</summary>

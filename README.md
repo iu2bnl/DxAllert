@@ -32,6 +32,7 @@ reale (spot dal DX cluster) e quelle pianificate.
 - **Diplomi**: tre mappe calcolate dal log ADIF importato, in sottoschede.
   - **Contee USA**: contee degli Stati Uniti lavorate per il diploma USA-CA di MARAC (marac.org): totale,
     prossima classe (USA 500, 1000, …, 3077), avanzamento per stato, contee non riconosciute e città indipendenti.
+  - **Italia**: province italiane lavorate (diploma WAIP dell'ARI), dal riferimento WAIP di Log4OM o dal campo STATE.
   - **Giappone**: prefetture giapponesi lavorate (diploma WAJA della JARL).
   - **Cina**: province cinesi lavorate (31 province e regioni più Taiwan, Hong Kong e Macao).
 - **QRZ.com**: scheda del nominativo selezionato nel riquadro a destra, ridimensionabile.
@@ -137,7 +138,7 @@ La disinstallazione non cancella questa cartella.
 | K0SWE dxcc-json | `Assets\dxcc.csv` (ricavato una volta) | paese di ciascuna entità, per la bandiera; licenza Apache 2.0 in `Assets\licenses` |
 | flagcdn.com | `Assets\flags` | bandiere (pubblico dominio) |
 | Natural Earth | `Assets\map\countries.js` (ricavato una volta, 1:50m) | confini e nomi italiani degli stati sulla mappa (pubblico dominio) |
-| Natural Earth admin-1 | `Assets\map\japan.js`, `Assets\map\china.js` (ricavati una volta, 1:10m) | confini di prefetture giapponesi e province cinesi (pubblico dominio) |
+| Natural Earth admin-1 | `Assets\map\italy.js`, `Assets\map\japan.js`, `Assets\map\china.js` (ricavati una volta, 1:10m) | confini di province italiane, prefetture giapponesi e province cinesi (pubblico dominio) |
 | us-atlas (US Census Bureau) | `Assets\map\us-counties.js` | confini delle contee USA (licenza ISC) |
 
 Escluse: **DXMaps** (i termini d'uso vietano l'uso dei dati in programmi) e **DXNews**
@@ -210,7 +211,12 @@ fanno parte del diploma.
   Miami-Dade, Shannon → Oglala Lakota). Le voci che non corrispondono a nessuna contea sono
   elencate nella scheda.
 
-## Prefetture giapponesi e province cinesi
+## Province italiane, prefetture giapponesi e province cinesi
+
+**Italia (WAIP).** La provincia viene dal riferimento WAIP che Log4OM scrive nel file ADIF ("ROMA" vale RM,
+le vecchie sigle FO e PS valgono FC e PU) o dalla sigla di due lettere nel campo `STATE`: dal nominativo
+italiano non si ricava. La mappa ha le 110 province di Natural Earth, con la vecchia suddivisione della Sardegna;
+le sigle del log che non hanno un confine sulla mappa compaiono in un elenco a parte.
 
 **Giappone (WAJA).** La prefettura di un QSO viene dal campo `STATE` del log, che per il Giappone usa la
 numerazione JARL (01 Hokkaido … 10 Tokyo … 47 Okinawa), poi dal riferimento JCC scritto da Log4OM (le prime
@@ -221,6 +227,12 @@ questi dati compaiono nell'elenco «Prefettura non nota».
 Macao dall'entità DXCC. Altrimenti è ricavata dal nominativo (cifra del distretto e prima lettera del
 suffisso, per esempio BG7I… = Guangdong) ed è segnata come stima. Lo schema dei nominativi e le regole di
 WAPC e CNPA non sono stati verificati su un documento ufficiale.
+
+## Suono dell'avviso
+
+In Impostazioni > Avvisi si sceglie il suono che accompagna l'avviso ON AIR: «DX» in telegrafia (predefinito,
+750 Hz a 22 WPM), tre toni in salita, il suono di Windows o un file WAV a scelta. I toni sono generati dal
+programma, senza file esterni; «Prova il suono» li fa sentire prima di salvare.
 
 ## Aggiornamenti automatici
 

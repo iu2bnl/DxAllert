@@ -459,15 +459,22 @@ public partial class MainViewModel : ObservableObject
 
     // ---------------------------------------------------------------- prefetture giapponesi e province cinesi
 
-    /// <summary>Dati per regions.html: "jp" prefetture giapponesi (WAJA), "cn" province cinesi.</summary>
+    /// <summary>Dati per regions.html: "jp" prefetture giapponesi (WAJA), "cn" province cinesi, "it" province italiane (WAIP).</summary>
     public string BuildRegionJson(string set)
     {
-        var china = set == "cn";
-        var entities = china ? new[] { "China", "Taiwan", "Pratas Island", "Hong Kong", "Macao" } : new[] { "Japan" };
+        var entities = set switch
+        {
+            "cn" => new[] { "China", "Taiwan", "Pratas Island", "Hong Kong", "Macao" },
+            "it" => new[] { "Italy", "Sardinia" },
+            _ => new[] { "Japan" },
+        };
         var qsos = _workedEntries.Where(e => entities.Contains(e.DxccName)).ToList();
-        var placed = qsos.Select(e => (e, r: china
-                ? ChinaProvinces.Of(e, e.DxccName)
-                : JapanPrefectures.Of(e) is { } jp ? (jp, false) : ((string, bool)?)null))
+        var placed = qsos.Select(e => (e, r: set switch
+            {
+                "cn" => ChinaProvinces.Of(e, e.DxccName),
+                "it" => ItalyProvinces.Of(e, e.DxccName) is { } it ? (it, false) : ((string, bool)?)null,
+                _ => JapanPrefectures.Of(e) is { } jp ? (jp, false) : ((string, bool)?)null,
+            }))
             .ToList();
         var regions = placed.Where(p => p.r is not null).GroupBy(p => p.r!.Value.Item1)
             .Select(g => new
@@ -1003,6 +1010,11 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _editAlertOnSpot;
     [ObservableProperty] private bool _editAlertOnlyFavorites;
     [ObservableProperty] private bool _editAlertSound;
+    [ObservableProperty] private int _editAlertSoundKind;
+    [ObservableProperty] private string _editAlertSoundFile = "";
+    public string[] AlertSoundNames => AlertSounds.Names;
+    public bool AlertSoundIsFile => EditAlertSoundKind == 3;
+    partial void OnEditAlertSoundKindChanged(int value) => OnPropertyChanged(nameof(AlertSoundIsFile));
     [ObservableProperty] private bool _editCheckUpdates;
     [ObservableProperty] private bool _editIncludeSpecial;
     [ObservableProperty] private bool _editDarkTheme;
@@ -1032,6 +1044,8 @@ public partial class MainViewModel : ObservableObject
         EditAlertOnSpot = s.AlertOnSpot;
         EditAlertOnlyFavorites = s.AlertOnlyFavorites;
         EditAlertSound = s.AlertSound;
+        EditAlertSoundKind = s.AlertSoundKind is >= 0 and <= 3 ? s.AlertSoundKind : 0;
+        EditAlertSoundFile = s.AlertSoundFile;
         EditCheckUpdates = s.CheckUpdates;
         EditIncludeSpecial = s.IncludeSpecialEvents;
         EditDarkTheme = s.DarkTheme;
@@ -1093,6 +1107,8 @@ public partial class MainViewModel : ObservableObject
             AlertOnSpot = EditAlertOnSpot,
             AlertOnlyFavorites = EditAlertOnlyFavorites,
             AlertSound = EditAlertSound,
+            AlertSoundKind = EditAlertSoundKind,
+            AlertSoundFile = EditAlertSoundFile,
             CheckUpdates = EditCheckUpdates,
             SkippedUpdate = _settings.SkippedUpdate,
             IncludeSpecialEvents = EditIncludeSpecial,
@@ -1135,6 +1151,17 @@ public partial class MainViewModel : ObservableObject
         try { SettingsStore.Save(_settings); } catch (Exception ex) { Log.Error("Salvataggio tema", ex); }
         ThemeChanged?.Invoke(_settings.DarkTheme);
         PushMap();
+    }
+
+    /// <summary>Fa sentire il suono scelto (anche prima di salvare).</summary>
+    [RelayCommand]
+    private void TestSound() => AlertSounds.Play(EditAlertSoundKind, EditAlertSoundFile);
+
+    [RelayCommand]
+    private void ChooseSoundFile()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Scegli il suono dell'avviso", Filter = "File audio WAV (*.wav)|*.wav" };
+        if (dlg.ShowDialog() == true) EditAlertSoundFile = dlg.FileName;
     }
 
     [RelayCommand]

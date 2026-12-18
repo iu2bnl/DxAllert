@@ -1028,6 +1028,13 @@
                     </TabItem>
 
                     <!-- PREFETTURE GIAPPONESI (WAJA) e PROVINCE CINESI dal log ADIF -->
+                    <TabItem Header="Italia">
+                        <Grid>
+                            <TextBlock x:Name="ItalyMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
+                            <wv2:WebView2 x:Name="ItalyMap" Loaded="ItalyMap_Loaded" />
+                        </Grid>
+                    </TabItem>
                     <TabItem Header="Giappone">
                         <Grid>
                             <TextBlock x:Name="JapanMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -1134,6 +1141,15 @@
                         <CheckBox Content="Avvisami quando una DXpedition attiva compare ON AIR" IsChecked="{Binding EditAlertOnSpot}" />
                         <CheckBox Content="Solo se la stazione è tra i preferiti" IsChecked="{Binding EditAlertOnlyFavorites}" Margin="22,3,0,3" />
                         <CheckBox Content="Suono insieme alla notifica" IsChecked="{Binding EditAlertSound}" />
+                        <StackPanel Orientation="Horizontal" Margin="22,4,0,0">
+                            <TextBlock Text="Suono:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding AlertSoundNames}" SelectedIndex="{Binding EditAlertSoundKind}" Width="200" />
+                            <Button Content="Scegli file…" Command="{Binding ChooseSoundFileCommand}" Margin="8,0,0,0"
+                                    Visibility="{Binding AlertSoundIsFile, Converter={StaticResource BoolToVis}}" />
+                            <Button Content="Prova il suono" Command="{Binding TestSoundCommand}" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding EditAlertSoundFile}" Margin="22,3,0,0" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                                   Visibility="{Binding AlertSoundIsFile, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="Altro" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="Mostra anche i nominativi speciali (special event) del calendario 425 DX News" IsChecked="{Binding EditIncludeSpecial}" />
