@@ -14,8 +14,8 @@ reale (spot dal DX cluster) e quelle pianificate.
   accanto alla banda filtra su quella banda.
 - **Attive ora**: le DXpedition in corso, con l'etichetta ON AIR per quelle spottate negli
   ultimi 15 minuti, paese e DXCC, ultimo spot, QSL, distanza e azimut dal proprio locator.
-- In entrambe le schede cliccando il nominativo si apre la sua scheda su QRZ.com; le icone
-  accanto aprono QRZ.com e HamQTH.
+- In entrambe le schede cliccando il nominativo (o lo spotter) si apre la sua scheda su QRZ.com;
+  l'icona del globo apre quella su HamQTH.
 - **Pianificate**: calendario mensile (sei settimane da lunedì) con le DXpedition che iniziano
   in ciascun giorno, colorate per continente, e il numero di quelle attive; cliccando un giorno
   si vede a destra l'elenco completo. In alternativa la tabella, con filtri per mese,
@@ -29,7 +29,7 @@ reale (spot dal DX cluster) e quelle pianificate.
   la spunta "Vista calendario" per passare dal mese a una tabella dei prossimi 12 mesi. Filtri per
   area e per nome, modo o banda; per ogni contest orari UTC, durata, modi, bande e link al
   regolamento.
-- **Diplomi**: tre mappe calcolate dal log ADIF importato, in sottoschede.
+- **Diplomi**: mappe calcolate dal log ADIF importato, ognuna con la sua voce nel menu.
   - **Contee USA**: contee degli Stati Uniti lavorate per il diploma USA-CA di MARAC (marac.org): totale,
     prossima classe (USA 500, 1000, …, 3077), avanzamento per stato, contee non riconosciute e città indipendenti.
   - **Italia**: province italiane lavorate (diploma WAIP dell'ARI), dal riferimento WAIP di Log4OM o dal campo STATE.
@@ -131,7 +131,7 @@ La disinstallazione non cancella questa cartella.
 | Fonte | Cosa si legge | Note |
 |---|---|---|
 | DXZone | dati strutturati (JSON-LD) di `/events/dxpeditions/`, `/today/`, `/this-weekend/` | le viste con parametri (`?ym=`) sono vietate dal robots.txt e non vengono usate |
-| 425 DX News | calendario `index.php?op=wcal` | il credito "425 DX News" compare nella colonna Fonti |
+| 425 DX News | calendario `index.php?op=wcal` | il credito "425 DX News" compare nella barra di stato, nei dettagli di ogni DXpedition e nella tabella Pianificate |
 | NG3K ADXO | feed RSS `adxo.xml` | |
 | DX-World | feed RSS | solo nominativo, entità e link: integra le altre fonti |
 | DX cluster | telnet, uno o più nodi | riconnessione automatica |
@@ -232,19 +232,31 @@ WAPC e CNPA non sono stati verificati su un documento ufficiale.
 
 ## Isole, fari, laghi, vette e parchi
 
-La sottoscheda Diplomi > IIA · WAIL · DLI · IOTA · SOTA · POTA conta i riferimenti collegati di ciascun diploma.
+La pagina Diplomi > Isole, parchi, vette conta i riferimenti collegati di ciascun diploma.
 I riferimenti vengono dal file ADIF: da Log4OM (campo `APP_L4ONG_QSO_AWARD_REFERENCES`, se il diploma è attivo
 nel suo Award Manager) e dai campi standard `IOTA`, `SOTA_REF`, `POTA_REF` e `SIG`/`SIG_INFO` (per esempio
 SIG = IIA, SIG_INFO = il riferimento). Un riferimento è verde se almeno un suo QSO è confermato (QSL, LoTW o
 eQSL). Sulla mappa ogni riferimento è nella posizione della stazione collegata scritta nel log (`LAT`/`LON`),
 non in quella ufficiale.
 
-## Schermo
+## Grafica e schermo
 
-Le tabelle sono pensate per uno schermo 1920×1080: in On Air e Attive ora tutte le colonne stanno nella
-larghezza, e COMMENTO e ULTIMO SPOT si allargano nello spazio che resta. Su schermi grandi la finestra si apre
-a schermo intero la prima volta; poi DXAllert ricorda dimensione, posizione e schermo intero (file
-`window.json` nella cartella dati).
+Dalla versione 2.0.0 la finestra ha un tema blu notte con accenti ambra e ciano:
+
+- in alto: versione, pulsanti (menu, tema, file di log, pagina GitHub), stato del cluster, ora locale e
+  UTC, ingranaggio delle Impostazioni;
+- a sinistra il menu a gruppi richiudibili (DXpedition, Contest, Diplomi, Altro) con la ricerca: Invio apre
+  la prima voce trovata. Il pulsante con le tre righe lo nasconde e lascia più spazio alle tabelle;
+- ogni pagina ha titolo, descrizione e i pulsanti «Importa log ADIF» e «Aggiorna adesso».
+
+Il primo avvio della 2.x passa al tema scuro; il tema chiaro resta disponibile dal pulsante in alto o dalle
+Impostazioni, e da lì in poi vale la scelta dell'utente.
+
+Le tabelle sono pensate per uno schermo 1920×1080 con il menu aperto: COMMENTO e ULTIMO SPOT si allargano
+nello spazio che resta. In On Air la fonte dello spot è nel suggerimento sull'ora; sito e fonti di una
+DXpedition sono nel riquadro dei dettagli, sotto la tabella. Su schermi grandi la finestra si apre a schermo
+intero la prima volta; poi DXAllert ricorda dimensione, posizione e schermo intero (file `window.json`
+nella cartella dati).
 
 ## Suono dell'avviso
 

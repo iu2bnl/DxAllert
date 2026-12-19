@@ -7,8 +7,8 @@
 <style>
   :root { --sea: #a9cfe0; --land: #f4f1ea; --none: #ebe6db; --cborder: #c9c1b3; --sborder: #6f665b; --done: #2e9e5b;
           --city: #cfc8bb; --panel: #ffffff; --fg: #1f2328; --muted: #5f6b76; --line: #dde2e7; --accent: #1f6feb; --warn: #b45309; }
-  body.dark { --sea: #0f1b26; --land: #222a33; --none: #2c3640; --cborder: #3c4753; --sborder: #9aa7b5; --done: #2fae66;
-              --city: #444d58; --panel: #1e242b; --fg: #e6e9ee; --muted: #9aa5b1; --line: #37414d; --accent: #4ea1f3; --warn: #f0b45a; }
+  body.dark { --sea: #0a1226; --land: #1a2540; --none: #24324f; --cborder: #33446a; --sborder: #9aa7b5; --done: #2fae66;
+              --city: #444d58; --panel: #121a2d; --fg: #e7ecf5; --muted: #8391ab; --line: #22304c; --accent: #4ea1f3; --warn: #f0b45a; }
   html, body { margin: 0; height: 100%; font: 13px "Segoe UI", sans-serif; color: var(--fg); background: var(--panel); }
   #wrap { display: flex; height: 100%; }
   #map { flex: 1; background: var(--sea); }
@@ -34,6 +34,15 @@
   ul { margin: 4px 0; padding-left: 18px; }
   .note { font-size: 11px; margin-top: 16px; }
   .leaflet-tooltip { font: 12px "Segoe UI", sans-serif; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #8391ab88; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  body.dark .leaflet-bar a { background: #121a2d; color: #e7ecf5; border-color: #22304c; }
+  body.dark .leaflet-bar a:hover { background: #1a2742; }
+  body.dark .leaflet-bar a.leaflet-disabled { color: #4a5a7a; }
+  body.dark .leaflet-control-attribution { background: #0b1120cc; color: #8391ab; }
+  body.dark .leaflet-control-attribution a { color: #4cc9f0; }
+  body.dark .leaflet-tooltip { background: #121a2d; color: #e7ecf5; border-color: #33446a; }
 </style>
 <script src="leaflet.js"></script>
 <script src="topojson-client.min.js"></script>

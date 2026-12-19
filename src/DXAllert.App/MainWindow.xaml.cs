@@ -48,8 +48,16 @@ public partial class MainWindow : Window
         vm.MapDataChanged += json => { if (_mapReady) _ = RunMapScript($"dxUpdate({json})"); };
         vm.QrzPasswordSaved += () => QrzPassword.Clear();
         vm.CountyDataChanged += () => Dispatcher.BeginInvoke(() => { PushCounties(); PushRegions(); });
-        vm.ThemeChanged += _ => { PushCounties(); PushRegions(); };
-        if (vm.NeedsSetup) Tabs.SelectedItem = SettingsTab;
+        vm.ThemeChanged += dark =>
+        {
+            DarkTitleBar(dark);
+            PushCounties();
+            PushRegions();
+            foreach (var m in _miniMaps!.Where(m => m.Ready)) SendHome(m);
+        };
+        SourceInitialized += (_, _) => DarkTitleBar(vm.Settings.DarkTheme);
+        Tabs.SelectedItem = vm.NeedsSetup ? SettingsTab : OnAirTab;
+        SyncMenu();
 
         _miniMaps = new[]
         {
@@ -71,6 +79,82 @@ public partial class MainWindow : Window
         {
             foreach (var m in _miniMaps.Where(m => m.Ready)) { SendHome(m); ShowOnMini(m); }
         };
+    }
+
+    // ---------------------------------------------------------------- menu a sinistra
+
+    private IEnumerable<System.Windows.Controls.Expander> MenuGroups => NavGroups.Children.OfType<System.Windows.Controls.Expander>();
+
+    private static IEnumerable<System.Windows.Controls.RadioButton> MenuItems(System.Windows.Controls.Expander group) =>
+        ((System.Windows.Controls.Panel)group.Content).Children.OfType<System.Windows.Controls.RadioButton>();
+
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string name } && FindName(name) is System.Windows.Controls.TabItem tab) Tabs.SelectedItem = tab;
+    }
+
+    private void Tabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        // Anche le tabelle e gli elenchi dentro le schede fanno arrivare qui questo evento.
+        if (ReferenceEquals(e.OriginalSource, Tabs)) SyncMenu();
+    }
+
+    /// <summary>Evidenzia nel menu la scheda aperta, anche quando la apre il programma (es. «Mostra sulla mappa»).</summary>
+    private void SyncMenu()
+    {
+        if (Tabs.SelectedItem is not FrameworkElement tab) return;
+        foreach (var group in MenuGroups)
+            if (MenuItems(group).FirstOrDefault(i => (string)i.Tag == tab.Name) is { } item)
+            {
+                item.IsChecked = true;
+                group.IsExpanded = true;
+            }
+    }
+
+    private void NavSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        var text = NavSearch.Text.Trim();
+        foreach (var group in MenuGroups)
+        {
+            var any = false;
+            foreach (var item in MenuItems(group))
+            {
+                var show = text.Length == 0 || (item.Content?.ToString() ?? "").Contains(text, StringComparison.CurrentCultureIgnoreCase);
+                item.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                any |= show;
+            }
+            group.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            if (text.Length > 0 && any) group.IsExpanded = true;
+        }
+    }
+
+    private void NavSearch_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape) NavSearch.Clear();
+        if (e.Key != Key.Enter) return;
+        if (MenuGroups.SelectMany(MenuItems).FirstOrDefault(i => i.Visibility == Visibility.Visible) is not { } first) return;
+        first.IsChecked = true;
+        NavSearch.Clear();
+    }
+
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e) =>
+        Sidebar.Visibility = Sidebar.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+    private void OpenSettings_Click(object sender, RoutedEventArgs e) => Tabs.SelectedItem = SettingsTab;
+
+    private void OpenProject_Click(object sender, RoutedEventArgs e) =>
+        MainViewModel.Shell($"https://github.com/{ReleaseParser.Owner}/{ReleaseParser.Repo}");
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>Barra del titolo di Windows scura o chiara come il tema (dove Windows lo permette).</summary>
+    private void DarkTitleBar(bool dark)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var value = dark ? 1 : 0;
+        _ = DwmSetWindowAttribute(hwnd, 20, ref value, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
     }
 
     private static MiniTarget? Target(DxRow? row) =>
@@ -397,7 +481,8 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log.Warn($"Minimappa non disponibile: {ex.Message}"); }
     }
 
-    private void SendHome(MiniMap m) => _ = RunMiniScript(m.View, $"setHome({_vm.HomeJson()})");
+    private void SendHome(MiniMap m) => _ = RunMiniScript(m.View,
+        $"setTheme({(_vm.Settings.DarkTheme ? "true" : "false")});setHome({_vm.HomeJson()})");
 
     private void ShowOnMini(MiniMap m)
     {

@@ -71,6 +71,8 @@ public sealed class AppSettings
     public string SkippedUpdate { get; set; } = "";
     public bool IncludeSpecialEvents { get; set; }
     public bool DarkTheme { get; set; }
+    /// <summary>Versione della grafica già vista: sotto la 2 il programma passa una volta al tema scuro.</summary>
+    public int UiVersion { get; set; }
     public string QrzUser { get; set; } = "";
     /// <summary>Password di QRZ cifrata con la protezione dati di Windows (DPAPI), in base64.</summary>
     public string QrzPasswordProtected { get; set; } = "";

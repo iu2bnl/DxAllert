@@ -29,7 +29,7 @@ public partial class MainViewModel : ObservableObject
     private readonly CancellationTokenSource _cts = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
 
-    private AppSettings _settings = SettingsStore.Load();
+    private AppSettings _settings = LoadSettings();
     private CtyResolver? _cty;
     private List<Dxpedition> _all = new();
     private string _allSignature = "";
@@ -46,6 +46,17 @@ public partial class MainViewModel : ObservableObject
     private readonly QrzClient _qrz;
     private WorkedLog? _worked;
     private List<WorkedEntry> _workedEntries = new();
+
+    /// <summary>Al primo avvio della 2.x si passa al tema scuro, quello della nuova grafica; poi vale la scelta dell'utente.</summary>
+    private static AppSettings LoadSettings()
+    {
+        var s = SettingsStore.Load();
+        if (s.UiVersion >= 2) return s;
+        s.UiVersion = 2;
+        s.DarkTheme = true;
+        try { SettingsStore.Save(s); } catch (Exception ex) { Log.Error("Passaggio al nuovo tema", ex); }
+        return s;
+    }
 
     public MainViewModel()
     {
@@ -66,6 +77,7 @@ public partial class MainViewModel : ObservableObject
     private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpper(s[0], It) + s[1..];
 
     public AppSettings Settings => _settings;
+    public string AppVersion { get; } = $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
     public string AppTitle { get; } = $"DXAllert By IU2BNL ver. {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
     public bool NeedsSetup => string.IsNullOrWhiteSpace(_settings.Callsign);
 
@@ -87,6 +99,7 @@ public partial class MainViewModel : ObservableObject
     public string[] Continents { get; } = { "Tutti i continenti", "EU", "AF", "AS", "NA", "SA", "OC", "AN" };
 
     [ObservableProperty] private string _utcClock = "";
+    [ObservableProperty] private string _localClock = "";
     [ObservableProperty] private string _statusText = "Avvio…";
     [ObservableProperty] private string _spotStatus = "Cluster: in attesa";
     [ObservableProperty] private string _sourcesText = "";
@@ -714,7 +727,8 @@ public partial class MainViewModel : ObservableObject
             DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(20))
             _ = CheckUpdatesAsync(manual: false);
         var now = DateTime.UtcNow;
-        UtcClock = $"{now:HH:mm:ss} UTC ({now.ToLocalTime():HH:mm})";
+        UtcClock = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        LocalClock = now.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         if (!_refreshing && _cty is not null && now - _lastRefreshUtc >= RefreshInterval) _ = RefreshAsync(offlineOnly: false);
         if (++_tick % 30 != 0) return;
         if (_contestsLoadedUtc != DateTime.MinValue && now - _contestsLoadedUtc > TimeSpan.FromHours(6)) _ = LoadContestsAsync();
@@ -1157,6 +1171,7 @@ public partial class MainViewModel : ObservableObject
             SkippedUpdate = _settings.SkippedUpdate,
             IncludeSpecialEvents = EditIncludeSpecial,
             DarkTheme = EditDarkTheme,
+            UiVersion = _settings.UiVersion,
             QrzUser = qrzUser,
             QrzPasswordProtected = qrzPassword,
         };

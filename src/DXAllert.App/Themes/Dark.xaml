@@ -1,15 +1,22 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="Bg" Color="#15191E" />
-    <SolidColorBrush x:Key="Panel" Color="#1E242B" />
-    <SolidColorBrush x:Key="PanelAlt" Color="#232A32" />
-    <SolidColorBrush x:Key="Fg" Color="#E6E9EE" />
-    <SolidColorBrush x:Key="Muted" Color="#9AA5B1" />
-    <SolidColorBrush x:Key="Line" Color="#37414D" />
-    <SolidColorBrush x:Key="Accent" Color="#4EA1F3" />
-    <SolidColorBrush x:Key="AccentFg" Color="#0B1620" />
-    <SolidColorBrush x:Key="Sel" Color="#2B4A6B" />
-    <SolidColorBrush x:Key="Hover" Color="#2A333D" />
-    <SolidColorBrush x:Key="Header" Color="#28303A" />
-    <SolidColorBrush x:Key="Warn" Color="#F0B45A" />
+    <SolidColorBrush x:Key="Bg" Color="#0B1120" />
+    <SolidColorBrush x:Key="Side" Color="#080D19" />
+    <SolidColorBrush x:Key="Panel" Color="#121A2D" />
+    <SolidColorBrush x:Key="PanelAlt" Color="#151F35" />
+    <SolidColorBrush x:Key="Input" Color="#0A1020" />
+    <SolidColorBrush x:Key="Fg" Color="#E7ECF5" />
+    <SolidColorBrush x:Key="Muted" Color="#8391AB" />
+    <SolidColorBrush x:Key="Line" Color="#22304C" />
+    <SolidColorBrush x:Key="Accent" Color="#F5A623" />
+    <SolidColorBrush x:Key="AccentFg" Color="#1B1204" />
+    <SolidColorBrush x:Key="Check" Color="#3B82F6" />
+    <SolidColorBrush x:Key="Link" Color="#4CC9F0" />
+    <SolidColorBrush x:Key="Cyan" Color="#38D5F5" />
+    <SolidColorBrush x:Key="Amber" Color="#F5A623" />
+    <SolidColorBrush x:Key="Sel" Color="#203A63" />
+    <SolidColorBrush x:Key="Hover" Color="#1A2742" />
+    <SolidColorBrush x:Key="Header" Color="#0E1627" />
+    <SolidColorBrush x:Key="Warn" Color="#F5B04A" />
+    <SolidColorBrush x:Key="Thumb" Color="#33446A" />
 </ResourceDictionary>

@@ -7,10 +7,10 @@
 <style>
   html, body, #map { height: 100%; margin: 0; }
   body { font-family: "Segoe UI", sans-serif; font-size: 13px; }
-  body.dark { background: #1b1f24; }
+  body.dark { background: #0b1120; }
   /* Mare: è lo sfondo della mappa, le terre sono disegnate sopra */
   #map.leaflet-container { background: #a9cfe0; }
-  body.dark #map.leaflet-container { background: #0f1b26; }
+  body.dark #map.leaflet-container { background: #0a1226; }
   body.dark.detail .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
   .country-label { color: #3d4650; font: 600 11px "Segoe UI", sans-serif; letter-spacing: .3px; white-space: nowrap;
                    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; transform: translate(-50%, -50%); pointer-events: none; }
@@ -18,7 +18,7 @@
   .country-label.big { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
 
   body.dark .leaflet-popup-content-wrapper, body.dark .leaflet-popup-tip,
-  body.dark .legend, body.dark .pathinfo { background: #262b32; color: #e6e9ee; }
+  body.dark .legend, body.dark .pathinfo { background: #121a2d; color: #e7ecf5; }
   body.dark .leaflet-popup-content a { color: #7fbfff; }
   .dot { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 3px rgba(0,0,0,.6); box-sizing: border-box; }
   .dot.planned { background: #2f7de1; }
@@ -37,6 +37,12 @@
   .pop .spots { margin-top: 6px; border-top: 1px solid rgba(128,128,128,.4); padding-top: 4px; }
   .badge { display: inline-block; padding: 0 6px; border-radius: 8px; color: #fff; font-size: 11px; margin-left: 6px; vertical-align: 2px; }
   .badge.onair { background: #e53935; } .badge.active { background: #1fa055; } .badge.planned { background: #2f7de1; }
+  body.dark .leaflet-bar a { background: #121a2d; color: #e7ecf5; border-color: #22304c; }
+  body.dark .leaflet-bar a:hover { background: #1a2742; }
+  body.dark .leaflet-bar a.leaflet-disabled { color: #4a5a7a; }
+  body.dark .leaflet-control-attribution { background: #0b1120cc; color: #8391ab; }
+  body.dark .leaflet-control-attribution a { color: #4cc9f0; }
+  body.dark .leaflet-tooltip { background: #121a2d; color: #e7ecf5; border-color: #33446a; }
 </style>
 </head>
 <body>
@@ -54,7 +60,7 @@
     maxZoom: 10,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Stati: Natural Earth'
   });
-  const landStyle = dark => ({ pane: 'land', weight: 0.8, color: dark ? '#56636f' : '#9aa3ab', fillColor: dark ? '#252e37' : '#f4f1ea', fillOpacity: 1 });
+  const landStyle = dark => ({ pane: 'land', weight: 0.8, color: dark ? '#33446a' : '#9aa3ab', fillColor: dark ? '#1a2540' : '#f4f1ea', fillOpacity: 1 });
   const canvas = L.canvas({ pane: 'land', padding: 0.5 });
   const land = [], labels = [];
   // Tre copie del mondo (-360, 0, +360) così ai lati non resta il vuoto quando si scorre.
