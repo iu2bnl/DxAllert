@@ -63,21 +63,7 @@ public sealed class Repository
                 freq_khz REAL NOT NULL, spotter TEXT NOT NULL, comment TEXT NOT NULL, source TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS ix_spots_call_time ON spots(dx_call, time_utc);
             CREATE TABLE IF NOT EXISTS known_calls(key TEXT PRIMARY KEY, first_seen_utc TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS worked_log(
-                id INTEGER PRIMARY KEY,
-                callsign TEXT NOT NULL, band TEXT NOT NULL, mode TEXT NOT NULL, dxcc_name TEXT NOT NULL);
             """);
-        AddColumnIfMissing("worked_log", "state", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing("worked_log", "county", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing("worked_log", "qso_date", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing("worked_log", "qsl", "INTEGER NOT NULL DEFAULT 0");
-        AddColumnIfMissing("worked_log", "cqz", "INTEGER NOT NULL DEFAULT 0");
-        AddColumnIfMissing("worked_log", "ituz", "INTEGER NOT NULL DEFAULT 0");
-        AddColumnIfMissing("worked_log", "iota", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing("worked_log", "grid", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing("worked_log", "award_refs", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing("worked_log", "lat", "REAL");
-        AddColumnIfMissing("worked_log", "lon", "REAL");
     }
 
     /// <summary>Aggiorna i database creati da versioni precedenti.</summary>
@@ -184,76 +170,6 @@ public sealed class Repository
             cmd.Parameters.AddWithValue("$k", key);
             cmd.Parameters.AddWithValue("$t", DateTime.UtcNow.ToString("o"));
             return cmd.ExecuteNonQuery() == 1;
-        }
-    }
-
-    // ---------------------------------------------------------------- log ADIF importato
-
-    /// <summary>Sostituisce l'intero log con i nuovi QSO (in un'unica transazione).</summary>
-    public void ReplaceWorkedLog(IEnumerable<WorkedEntry> entries)
-    {
-        lock (_gate)
-        {
-            using var c = Open();
-            using var t = c.BeginTransaction();
-            using var del = c.CreateCommand();
-            del.CommandText = "DELETE FROM worked_log";
-            del.ExecuteNonQuery();
-            using var ins = c.CreateCommand();
-            ins.CommandText = "INSERT INTO worked_log(callsign,band,mode,dxcc_name,state,county,qso_date,qsl,cqz,ituz,iota,grid,award_refs,lat,lon) " +
-                              "VALUES($c,$b,$m,$e,$s,$n,$d,$q,$z,$i,$o,$g,$r,$la,$lo)";
-            foreach (var e in entries)
-            {
-                ins.Parameters.Clear();
-                ins.Parameters.AddWithValue("$c", e.Callsign);
-                ins.Parameters.AddWithValue("$b", e.Band);
-                ins.Parameters.AddWithValue("$m", e.Mode);
-                ins.Parameters.AddWithValue("$e", e.DxccName);
-                ins.Parameters.AddWithValue("$s", e.State);
-                ins.Parameters.AddWithValue("$n", e.County);
-                ins.Parameters.AddWithValue("$d", e.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "");
-                ins.Parameters.AddWithValue("$q", (int)e.Qsl);
-                ins.Parameters.AddWithValue("$z", e.CqZone);
-                ins.Parameters.AddWithValue("$i", e.ItuZone);
-                ins.Parameters.AddWithValue("$o", e.Iota);
-                ins.Parameters.AddWithValue("$g", e.Grid);
-                ins.Parameters.AddWithValue("$r", e.AwardRefs);
-                ins.Parameters.AddWithValue("$la", e.Lat is { } la ? la : DBNull.Value);
-                ins.Parameters.AddWithValue("$lo", e.Lon is { } lo ? lo : DBNull.Value);
-                ins.ExecuteNonQuery();
-            }
-            t.Commit();
-        }
-    }
-
-    public List<WorkedEntry> GetWorkedLog()
-    {
-        var list = new List<WorkedEntry>();
-        lock (_gate)
-        {
-            using var c = Open();
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT callsign, band, mode, dxcc_name, state, county, qso_date, qsl, cqz, ituz, iota, grid, award_refs, lat, lon FROM worked_log";
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
-                list.Add(new WorkedEntry(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5),
-                    DateTime.TryParseExact(r.GetString(6), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null,
-                    (QslFlags)r.GetInt32(7), r.GetInt32(8), r.GetInt32(9), r.GetString(10), r.GetString(11), r.GetString(12),
-                    r.IsDBNull(13) ? null : r.GetDouble(13), r.IsDBNull(14) ? null : r.GetDouble(14)));
-        }
-        return list;
-    }
-
-    public void ClearWorkedLog() => Exec("DELETE FROM worked_log");
-
-    public int CountWorkedLog()
-    {
-        lock (_gate)
-        {
-            using var c = Open();
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*) FROM worked_log";
-            return Convert.ToInt32(cmd.ExecuteScalar());
         }
     }
 }

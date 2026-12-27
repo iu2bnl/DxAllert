@@ -22,7 +22,7 @@ public partial class DxRow : ObservableObject
 {
     public static readonly TimeSpan OnAirWindow = AlertEngine.OnAirWindow;
 
-    public DxRow(Dxpedition dx, (double Lat, double Lon)? home, bool favorite, WorkedLog? worked = null)
+    public DxRow(Dxpedition dx, (double Lat, double Lon)? home, bool favorite)
     {
         Dx = dx;
         IsFavorite = favorite;
@@ -31,7 +31,6 @@ public partial class DxRow : ObservableObject
             DistanceKm = Math.Round(Geo.DistanceKm(h.Lat, h.Lon, e.Latitude, e.Longitude));
             Azimuth = Math.Round(Geo.BearingDeg(h.Lat, h.Lon, e.Latitude, e.Longitude));
         }
-        WorkedText = worked?.SummaryFor(dx.Callsign, dx.Entity?.Name ?? dx.EntityName) ?? "";
     }
 
     public Dxpedition Dx { get; }
@@ -70,8 +69,6 @@ public partial class DxRow : ObservableObject
     public string Spotter => LastSpot?.Spotter ?? "";
     public string? SpotterFlag => LastSpot is { } s ? DxccInfo.Flag(ResolveCall?.Invoke(s.Spotter)) : null;
     public string SpotterCountry => LastSpot is { } s ? ResolveCall?.Invoke(s.Spotter)?.Name.ToUpperInvariant() ?? "" : "";
-    /// <summary>Dal log ADIF: "✓ 20m FT8" (nominativo già collegato), "~ 20m SSB" (solo l'entità), vuoto se nuovo.</summary>
-    public string WorkedText { get; }
 
     public int? DaysLeft => Dx.EndUtc is { } e ? (int)(e.Date - DateTime.UtcNow.Date).TotalDays : null;
     public string DaysLeftText => DaysLeft switch { null => "", 0 => "ultimo giorno", 1 => "1 giorno", var n => $"{n} giorni" };
@@ -118,7 +115,7 @@ public partial class DxRow : ObservableObject
 /// <summary>Riga della scheda "On Air": uno spot, con i dati della DXpedition quando è una di quelle attive.</summary>
 public sealed class SpotRow
 {
-    public SpotRow(Spot s, DxRow? dx, DxccEntity? entity = null, WorkedLog? worked = null, DxccEntity? spotterEntity = null,
+    public SpotRow(Spot s, DxRow? dx, DxccEntity? entity = null, DxccEntity? spotterEntity = null,
                    (double Lat, double Lon)? home = null)
     {
         Spot = s;
@@ -128,7 +125,6 @@ public sealed class SpotRow
         Entity = dx?.Entity ?? entity?.Name ?? "";
         EntityLat = entity?.Latitude;
         EntityLon = entity?.Longitude;
-        WorkedText = worked?.SummaryFor(s.DxCall, Entity) ?? "";
         DxFlag = DxccInfo.Flag(entity);
         DxCode = DxccInfo.Code(entity);
         SpotterFlag = DxccInfo.Flag(spotterEntity);
@@ -160,7 +156,6 @@ public sealed class SpotRow
     public string SpotterCountry { get; }
     public string TimeShort => Spot.TimeUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    public string WorkedText { get; }
 
     public Spot Spot { get; }
     public bool IsDxpedition { get; }
@@ -269,7 +264,6 @@ public sealed class CalendarEntry
     public DxRow Row { get; }
     public string Tag { get; }
     public bool HasTag => Tag.Length > 0;
-    public bool HasWorked => Row.WorkedText.Length > 0;
     public string Dates => $"{Row.StartText} – {Row.EndText}";
     public string Details => string.Join(" · ", new[] { Dates, Row.Bands, Row.Modes }.Where(s => s.Length > 0));
 }

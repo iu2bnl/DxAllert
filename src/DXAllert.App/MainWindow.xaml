@@ -287,15 +287,6 @@
                                 <RadioButton Style="{StaticResource NavItem}" Content="Calendario contest" Tag="ContestTab" Checked="Nav_Checked" />
                                 </StackPanel>
                             </Expander>
-                            <Expander Style="{StaticResource NavGroup}" Header="DIPLOMI">
-                                <StackPanel>
-                                <RadioButton Style="{StaticResource NavItem}" Content="Contee USA" Tag="UsaTab" Checked="Nav_Checked" />
-                                <RadioButton Style="{StaticResource NavItem}" Content="Province italiane" Tag="ItalyTab" Checked="Nav_Checked" />
-                                <RadioButton Style="{StaticResource NavItem}" Content="Prefetture Giappone" Tag="JapanTab" Checked="Nav_Checked" />
-                                <RadioButton Style="{StaticResource NavItem}" Content="Province Cina" Tag="ChinaTab" Checked="Nav_Checked" />
-                                <RadioButton Style="{StaticResource NavItem}" Content="Isole, parchi, vette" Tag="RefsTab" Checked="Nav_Checked" />
-                                </StackPanel>
-                            </Expander>
                             <Expander Style="{StaticResource NavGroup}" Header="ALTRO">
                                 <StackPanel>
                                 <RadioButton Style="{StaticResource NavItem}" Content="Impostazioni" Tag="SettingsTab" Checked="Nav_Checked" />
@@ -310,7 +301,6 @@
                 <!-- Intestazione della pagina: icona (Tag), titolo (Header) e descrizione della scheda scelta -->
                 <DockPanel DockPanel.Dock="Top" Margin="16,12,12,10">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Importa log ADIF" Click="ImportAdif_Click" Margin="0,0,8,0" />
                         <Button Content="Aggiorna adesso" Style="{StaticResource PrimaryButton}" Command="{Binding RefreshNowCommand}" />
                     </StackPanel>
                     <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Margin="0,0,12,0">
@@ -412,7 +402,6 @@
                             <DataGridTextColumn Header="PAESE SP." Binding="{Binding SpotterCountry}" Width="104" />
                             <DataGridTextColumn Header="DXCC SP." Binding="{Binding SpotterCode}" Width="70" />
                             <DataGridTextColumn Header="COMMENTO" Binding="{Binding Comment}" Width="*" MinWidth="110" />
-                            <DataGridTextColumn Header="COLLEGATA" Binding="{Binding WorkedText}" Width="100" />
                             <DataGridTextColumn Header="GIORNI" Binding="{Binding DaysLeftText}" SortMemberPath="DaysLeft" Width="84" />
                             <DataGridTextColumn Header="QSL VIA" Binding="{Binding Qsl}" Width="82" />
                             <DataGridTextColumn Header="DIST." Binding="{Binding DistanceText}" SortMemberPath="DistanceKm" Width="66" />
@@ -478,7 +467,6 @@
                             <DataGridTemplateColumn Header="NOMINATIVO DX" SortMemberPath="Callsign" Width="156" CellTemplate="{StaticResource DxCallCell}" />
                             <DataGridTextColumn Header="PAESE" Binding="{Binding DxCountry}" SortMemberPath="Entity" Width="150" />
                             <DataGridTextColumn Header="DXCC" Binding="{Binding DxCode}" Width="66" />
-                            <DataGridTextColumn Header="COLLEGATA" Binding="{Binding WorkedText}" Width="136" />
                             <DataGridTextColumn Header="INIZIO" Binding="{Binding StartText}" SortMemberPath="Start" Width="100" />
                             <DataGridTextColumn Header="FINE" Binding="{Binding EndText}" SortMemberPath="End" Width="100" />
                             <DataGridTextColumn Header="GIORNI" Binding="{Binding DaysLeftText}" SortMemberPath="DaysLeft" Width="90" />
@@ -569,7 +557,6 @@
                                     <DataGridTextColumn Header="★" Binding="{Binding FavoriteMark}" Width="30" />
                                     <DataGridTextColumn Header="Nominativo" Binding="{Binding Callsign}" FontWeight="SemiBold" Width="110" />
                                     <DataGridTextColumn Header="Entità DXCC" Binding="{Binding Entity}" Width="180" />
-                                    <DataGridTextColumn Header="Già collegata" Binding="{Binding WorkedText}" Width="150" />
                                     <DataGridTextColumn Header="Cont." Binding="{Binding Continent}" Width="50" />
                                     <DataGridTextColumn Header="Zona CQ" Binding="{Binding CqZone}" Width="66" />
                                     <DataGridTextColumn Header="Inizio" Binding="{Binding StartText}" SortMemberPath="Start" Width="98" />
@@ -787,8 +774,6 @@
                                                         </DockPanel>
                                                         <TextBlock Text="{Binding Row.Entity}" TextTrimming="CharacterEllipsis" />
                                                         <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Row.WorkedText}" FontSize="12" Foreground="{DynamicResource Accent}"
-                                                                   Visibility="{Binding HasWorked, Converter={StaticResource BoolToVis}}" />
                                                     </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
@@ -1091,51 +1076,6 @@
                 </DockPanel>
             </TabItem>
 
-            <!-- DIPLOMI: mappe delle contee USA, delle prefetture giapponesi e delle province cinesi dal log ADIF -->
-            <!-- CONTEE USA (diploma MARAC USA-CA) dal log ADIF -->
-            <TabItem Header="Contee USA" x:Name="UsaTab" Tag="&#xE7C1;"
-                     AutomationProperties.HelpText="diploma USA-CA di MARAC, dal log ADIF importato">
-                <Grid>
-                    <TextBlock x:Name="CountyMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
-                    <Border Style="{StaticResource Card}" Padding="1" Background="Transparent"><wv2:WebView2 DefaultBackgroundColor="#FF0A1226" x:Name="CountyMap" Loaded="CountyMap_Loaded" /></Border>
-                </Grid>
-            </TabItem>
-
-            <!-- PREFETTURE GIAPPONESI (WAJA) e PROVINCE CINESI dal log ADIF -->
-            <TabItem Header="Province italiane" x:Name="ItalyTab" Tag="&#xE7C1;"
-                     AutomationProperties.HelpText="diploma WAIP dell'ARI, dal log ADIF importato">
-                <Grid>
-                    <TextBlock x:Name="ItalyMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
-                    <Border Style="{StaticResource Card}" Padding="1" Background="Transparent"><wv2:WebView2 DefaultBackgroundColor="#FF0A1226" x:Name="ItalyMap" Loaded="ItalyMap_Loaded" /></Border>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Prefetture giapponesi" x:Name="JapanTab" Tag="&#xE7C1;"
-                     AutomationProperties.HelpText="diploma WAJA della JARL, dal log ADIF importato">
-                <Grid>
-                    <TextBlock x:Name="JapanMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
-                    <Border Style="{StaticResource Card}" Padding="1" Background="Transparent"><wv2:WebView2 DefaultBackgroundColor="#FF0A1226" x:Name="JapanMap" Loaded="JapanMap_Loaded" /></Border>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Province cinesi" x:Name="ChinaTab" Tag="&#xE7C1;"
-                     AutomationProperties.HelpText="WAPC e CNPA, dal log ADIF importato">
-                <Grid>
-                    <TextBlock x:Name="ChinaMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
-                    <Border Style="{StaticResource Card}" Padding="1" Background="Transparent"><wv2:WebView2 DefaultBackgroundColor="#FF0A1226" x:Name="ChinaMap" Loaded="ChinaMap_Loaded" /></Border>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Isole, fari, laghi, vette e parchi" x:Name="RefsTab" Tag="&#xE7C1;"
-                     AutomationProperties.HelpText="IIA, WAIL, DLI, IOTA, SOTA e POTA, dal log ADIF importato">
-                <Grid>
-                    <TextBlock x:Name="RefsMessage" Text="Caricamento della mappa…" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
-                    <Border Style="{StaticResource Card}" Padding="1" Background="Transparent"><wv2:WebView2 DefaultBackgroundColor="#FF0A1226" x:Name="RefsMap" Loaded="RefsMap_Loaded" /></Border>
-                </Grid>
-            </TabItem>
-
             <!-- MAPPA -->
             <TabItem Header="Mappa" x:Name="MapTab" Tag="&#xE909;"
                      AutomationProperties.HelpText="DXpedition attive e pianificate nel mondo, con il percorso dal tuo QTH">
@@ -1148,7 +1088,7 @@
 
             <!-- IMPOSTAZIONI -->
             <TabItem Header="Impostazioni" x:Name="SettingsTab" Tag="&#xE713;"
-                     AutomationProperties.HelpText="stazione, cluster, avvisi, log ADIF e aggiornamenti">
+                     AutomationProperties.HelpText="stazione, cluster, avvisi e aggiornamenti">
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="14,10" Margin="0,10,0,0">
                         <DockPanel>
@@ -1254,18 +1194,6 @@
                         </Border>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                        <Border Style="{StaticResource Card}" Padding="16,12,16,14" Margin="0,0,0,10">
-                            <StackPanel>
-                        <TextBlock Text="Log ADIF (già collegati)" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Text="Importa il file ADIF esportato dal tuo programma di log: la colonna «Già collegata» mostra ✓ con bande e modi se hai già collegato quel nominativo, ~ se hai collegato solo la sua entità DXCC, vuoto se è nuova. La scheda Contee USA usa anche lo stato e la contea (campi STATE e CNTY): se hai importato il log con una versione precedente alla 1.0.9, importalo di nuovo. Ogni importazione sostituisce la precedente." />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Importa file ADIF…" Click="ImportAdif_Click" Margin="0,0,8,0" />
-                            <Button Content="Cancella il log importato" Command="{Binding ClearWorkedCommand}" />
-                        </StackPanel>
-                        <TextBlock Text="{Binding WorkedStats}" Foreground="{DynamicResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
                         <Border Style="{StaticResource Card}" Padding="16,12,16,14" Margin="0,0,0,10">
                             <StackPanel>
                         <TextBlock Text="Avvisi" Style="{StaticResource SectionTitle}" />

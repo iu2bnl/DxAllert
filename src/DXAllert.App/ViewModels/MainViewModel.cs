@@ -44,8 +44,6 @@ public partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _clusterCts;
     private DxSummitSpotSource? _web;
     private readonly QrzClient _qrz;
-    private WorkedLog? _worked;
-    private List<WorkedEntry> _workedEntries = new();
 
     /// <summary>Al primo avvio della 2.x si passa al tema scuro, quello della nuova grafica; poi vale la scelta dell'utente.</summary>
     private static AppSettings LoadSettings()
@@ -165,64 +163,6 @@ public partial class MainViewModel : ObservableObject
                 ? $"QRZ.com ha risposto: {ex.Message.Trim()}. Controlla utente e password nelle Impostazioni."
                 : $"QRZ.com non raggiungibile: {ex.Message}";
         }
-    }
-
-    // ---------------------------------------------------------------- log ADIF (già collegati)
-
-    [ObservableProperty] private string _workedStats = "Nessun log importato.";
-
-    /// <summary>Rilegge il log dal database. L'entità DXCC è ricavata dal nominativo con cty.dat,
-    /// così i nomi coincidono con quelli delle tabelle (i nomi scritti nei file ADIF variano).</summary>
-    private async Task LoadWorkedLogAsync()
-    {
-        var cty = _cty;
-        var entries = await Task.Run(() => _repo.GetWorkedLog()
-            .Select(e => e with { DxccName = cty?.Resolve(e.Callsign)?.Name ?? e.DxccName }).ToList());
-        var log = entries.Count == 0 ? null : new WorkedLog(entries);
-        _workedEntries = entries;
-        _worked = log;
-        CountyDataChanged?.Invoke();
-        WorkedStats = log is null
-            ? "Nessun log importato."
-            : $"Log importato: {log.Count} QSO · {log.UniqueCallsigns} nominativi · {log.UniqueEntities} entità DXCC.";
-    }
-
-    public async Task ImportAdifAsync(string path)
-    {
-        WorkedStats = "Importazione in corso…";
-        try
-        {
-            var entries = await Task.Run(() => AdifParser.Parse(File.ReadAllText(path)));
-            if (entries.Count == 0)
-            {
-                WorkedStats = "Nel file non ho trovato QSO: controlla che sia un file ADIF (.adi). Il log precedente non è stato toccato.";
-                return;
-            }
-            await Task.Run(() => _repo.ReplaceWorkedLog(entries));
-            await LoadWorkedLogAsync();
-            var withCounty = entries.Count(e => e.County.Length > 0);
-            if (withCounty == 0)
-                WorkedStats += " Attenzione: nel file manca il campo CNTY (contea), quindi la mappa Contee USA resterà vuota. " +
-                               "Esporta il log includendo i campi STATE e CNTY e reimportalo.";
-            Log.Info($"Log ADIF importato: {entries.Count} QSO, {withCounty} con la contea");
-            Rebuild();
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Importazione ADIF non riuscita", ex);
-            WorkedStats = $"Importazione non riuscita: {ex.Message}";
-        }
-    }
-
-    [RelayCommand]
-    private async Task ClearWorked()
-    {
-        await Task.Run(() => _repo.ClearWorkedLog());
-        _worked = null;
-        _workedEntries = new();
-        CountyDataChanged?.Invoke();
-        WorkedStats = "Nessun log importato.";
-        Rebuild();
     }
 
     // ---------------------------------------------------------------- calendario dei contest
@@ -435,126 +375,6 @@ public partial class MainViewModel : ObservableObject
         AvailableUpdate = null;
     }
 
-    // ---------------------------------------------------------------- contee USA (diploma MARAC USA-CA)
-
-    /// <summary>Il log è cambiato: la mappa delle contee va ridisegnata.</summary>
-    public event Action? CountyDataChanged;
-
-    private static readonly HashSet<string> UsEntities = new(StringComparer.OrdinalIgnoreCase) { "United States", "Alaska", "Hawaii" };
-
-    /// <summary>Contee lavorate (stato, contea come scritta nel log, QSO, bande, modi, nominativi) per counties.html.</summary>
-    public string BuildCountyJson()
-    {
-        var us = _workedEntries.Where(e => UsEntities.Contains(e.DxccName)).ToList();
-        var counties = us.Where(e => e.County.Length > 0 && e.State.Length == 2)
-            .GroupBy(e => (e.State.ToUpperInvariant(), e.County.ToUpperInvariant()))
-            .Select(g => new
-            {
-                st = g.Key.Item1,
-                name = g.First().County,
-                qsos = g.Count(),
-                bands = string.Join(" ", g.Select(e => e.Band).Distinct().OrderBy(BandOrder)),
-                modes = string.Join(" ", g.Select(e => e.Mode).Distinct().OrderBy(m => m)),
-                calls = string.Join(", ", g.Select(e => e.Callsign).Distinct().Take(6)),
-            });
-        return JsonSerializer.Serialize(new
-        {
-            dark = _settings.DarkTheme,
-            logLoaded = _workedEntries.Count > 0,
-            anyCounty = _workedEntries.Any(e => e.County.Length > 0),
-            usQsos = us.Count,
-            usNoCounty = us.Count(e => e.County.Length == 0 || e.State.Length != 2),
-            counties,
-        });
-    }
-
-    private static int BandOrder(string band) => Array.IndexOf(BandPlan.AllBands, band) is var i and >= 0 ? i : 99;
-
-    // ---------------------------------------------------------------- diplomi a riferimenti (isole, fari, laghi, vette, parchi)
-
-    private static readonly (string Code, string Name, string Url)[] RefAwards =
-    {
-        ("IIA", "IIA – Isole italiane", ""),
-        ("WAIL", "WAIL – Fari italiani", ""),
-        ("DLI", "DLI – Laghi italiani", ""),
-        ("IOTA", "IOTA – Islands On The Air", "https://www.iota-world.org/"),
-        ("SOTA", "SOTA – Summits On The Air", "https://www.sota.org.uk/"),
-        ("POTA", "POTA – Parks On The Air", "https://pota.app/"),
-    };
-
-    /// <summary>Riferimenti collegati per refs.html: dai riferimenti di Log4OM e dai campi ADIF (IOTA, SOTA_REF,
-    /// POTA_REF, SIG/SIG_INFO); la posizione sulla mappa è quella (LAT/LON) dei QSO.</summary>
-    public string BuildRefsJson()
-    {
-        var awards = RefAwards.Select(a =>
-        {
-            var hits = _workedEntries
-                .SelectMany(e => e.Refs.Where(r => r.Award.Equals(a.Code, StringComparison.OrdinalIgnoreCase)).Select(r => (e, r)))
-                .GroupBy(x => x.r.Ref.ToUpperInvariant())
-                .Select(g =>
-                {
-                    var pos = g.Where(x => x.e.Lat is not null && x.e.Lon is not null).ToList();
-                    return new
-                    {
-                        r = g.Key,
-                        g = g.Select(x => x.r.Group).FirstOrDefault(s => s.Length > 0 && !s.Equals(g.Key, StringComparison.OrdinalIgnoreCase)) ?? "",
-                        qsos = g.Count(),
-                        conf = g.Any(x => x.r.Confirmed || x.e.Qsl != QslFlags.None),
-                        bands = string.Join(" ", g.Select(x => x.e.Band).Distinct().OrderBy(BandOrder)),
-                        calls = string.Join(", ", g.Select(x => x.e.Callsign).Distinct().Take(6)),
-                        last = g.Max(x => x.e.Date)?.ToString("dd/MM/yyyy") ?? "",
-                        lat = pos.Count > 0 ? Math.Round(pos.Average(x => x.e.Lat!.Value), 3) : (double?)null,
-                        lon = pos.Count > 0 ? Math.Round(pos.Average(x => x.e.Lon!.Value), 3) : (double?)null,
-                    };
-                })
-                .OrderBy(x => x.r, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            return new { code = a.Code, name = a.Name, url = a.Url, refs = hits };
-        });
-        return JsonSerializer.Serialize(new { dark = _settings.DarkTheme, logLoaded = _workedEntries.Count > 0, awards });
-    }
-
-    // ---------------------------------------------------------------- prefetture giapponesi e province cinesi
-
-    /// <summary>Dati per regions.html: "jp" prefetture giapponesi (WAJA), "cn" province cinesi, "it" province italiane (WAIP).</summary>
-    public string BuildRegionJson(string set)
-    {
-        var entities = set switch
-        {
-            "cn" => new[] { "China", "Taiwan", "Pratas Island", "Hong Kong", "Macao" },
-            "it" => new[] { "Italy", "Sardinia" },
-            _ => new[] { "Japan" },
-        };
-        var qsos = _workedEntries.Where(e => entities.Contains(e.DxccName)).ToList();
-        var placed = qsos.Select(e => (e, r: set switch
-            {
-                "cn" => ChinaProvinces.Of(e, e.DxccName),
-                "it" => ItalyProvinces.Of(e, e.DxccName) is { } it ? (it, false) : ((string, bool)?)null,
-                _ => JapanPrefectures.Of(e) is { } jp ? (jp, false) : ((string, bool)?)null,
-            }))
-            .ToList();
-        var regions = placed.Where(p => p.r is not null).GroupBy(p => p.r!.Value.Item1)
-            .Select(g => new
-            {
-                id = g.Key,
-                qsos = g.Count(),
-                guess = g.All(p => p.r!.Value.Item2),   // solo dal nominativo: provincia stimata
-                bands = string.Join(" ", g.Select(p => p.e.Band).Distinct().OrderBy(BandOrder)),
-                modes = string.Join(" ", g.Select(p => p.e.Mode).Distinct().OrderBy(m => m)),
-                calls = string.Join(", ", g.Select(p => p.e.Callsign).Distinct().Take(8)),
-            });
-        var unknown = placed.Where(p => p.r is null).Select(p => p.e.Callsign).Distinct().OrderBy(c => c).ToList();
-        return JsonSerializer.Serialize(new
-        {
-            dark = _settings.DarkTheme,
-            set,
-            logLoaded = _workedEntries.Count > 0,
-            qsos = qsos.Count,
-            unknown,
-            regions,
-        });
-    }
-
     // Filtri della scheda "On Air"
     public string[] SpotBands { get; }
     public string[] SpotModes { get; }
@@ -644,7 +464,6 @@ public partial class MainViewModel : ObservableObject
             BuildContests();
             var cty = _cty;
             DxRow.ResolveCall = call => cty.Resolve(call);
-            await LoadWorkedLogAsync();
 
             // Prima la cache (subito a schermo), poi le fonti in rete.
             await RefreshAsync(offlineOnly: true);
@@ -813,7 +632,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var d in _all.Where(d => d.StatusAt(now) == DxStatus.Active && Wanted(d))
                      .OrderBy(d => d.EndUtc ?? DateTime.MaxValue).ThenBy(d => d.Callsign))
         {
-            var row = new DxRow(d, home, AlertEngine.IsFavorite(d, _settings), _worked);
+            var row = new DxRow(d, home, AlertEngine.IsFavorite(d, _settings));
             var key = CallsignUtil.Normalize(d.Callsign);
             // Conserva gli spot già ricevuti; al primo avvio li rilegge dallo storico.
             var spots = previous.TryGetValue(key, out var old)
@@ -861,7 +680,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var d in _all.Where(d => d.StatusAt(now) is DxStatus.Planned or DxStatus.Undated && Matches(d))
                      .Where(d => SelectedMonth == 0 || (d.StartUtc is not null && InMonth(d, year, SelectedMonth)))
                      .OrderBy(d => d.StartUtc ?? DateTime.MaxValue).ThenBy(d => d.Callsign))
-            Planned.Add(new DxRow(d, home, AlertEngine.IsFavorite(d, _settings), _worked));
+            Planned.Add(new DxRow(d, home, AlertEngine.IsFavorite(d, _settings)));
 
         PlannedSummary = $"{Planned.Count} pianificate";
         BuildCalendar();
@@ -941,7 +760,7 @@ public partial class MainViewModel : ObservableObject
         var rows = _all
             .Where(d => d.StartUtc is { } s && s.Date < gridEnd && (d.EndUtc ?? s).Date >= gridStart && MatchesPlannedFilters(d))
             .OrderBy(d => d.StartUtc).ThenBy(d => d.Callsign)
-            .Select(d => new DxRow(d, home, AlertEngine.IsFavorite(d, _settings), _worked))
+            .Select(d => new DxRow(d, home, AlertEngine.IsFavorite(d, _settings)))
             .ToList();
 
         static bool On(DxRow r, DateTime day) => r.Start!.Value.Date <= day && (r.End ?? r.Start)!.Value.Date >= day;
@@ -978,7 +797,7 @@ public partial class MainViewModel : ObservableObject
                                     Math.Abs((s.Spot.TimeUtc - spot.TimeUtc).TotalMinutes) < 3))
             return;
 
-        var added = new SpotRow(spot, row, row is null ? _cty?.Resolve(spot.DxCall) : null, _worked, _cty?.Resolve(spot.Spotter),
+        var added = new SpotRow(spot, row, row is null ? _cty?.Resolve(spot.DxCall) : null, _cty?.Resolve(spot.Spotter),
                                 Geo.LocatorToLatLon(_settings.Locator));
         // Un nominativo compare una volta sola per banda e modo: lo spot nuovo sostituisce quello vecchio.
         var key = CallsignUtil.Normalize(spot.DxCall);

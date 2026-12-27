@@ -47,12 +47,9 @@ public partial class MainWindow : Window
         DataContext = vm;
         vm.MapDataChanged += json => { if (_mapReady) _ = RunMapScript($"dxUpdate({json})"); };
         vm.QrzPasswordSaved += () => QrzPassword.Clear();
-        vm.CountyDataChanged += () => Dispatcher.BeginInvoke(() => { PushCounties(); PushRegions(); });
         vm.ThemeChanged += dark =>
         {
             DarkTitleBar(dark);
-            PushCounties();
-            PushRegions();
             foreach (var m in _miniMaps!.Where(m => m.Ready)) SendHome(m);
         };
         SourceInitialized += (_, _) => DarkTitleBar(vm.Settings.DarkTheme);
@@ -162,16 +159,6 @@ public partial class MainWindow : Window
 
     private void QrzPassword_Changed(object sender, RoutedEventArgs e) => _vm.EditQrzPassword = QrzPassword.Password;
 
-    private async void ImportAdif_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = "Scegli il file ADIF del tuo log",
-            Filter = "Log ADIF (*.adi;*.adif)|*.adi;*.adif|Tutti i file (*.*)|*.*",
-        };
-        if (dialog.ShowDialog(this) == true) await _vm.ImportAdifAsync(dialog.FileName);
-    }
-
     private void QrzCall_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is string call && call.Length > 0)
@@ -224,129 +211,6 @@ public partial class MainWindow : Window
         };
     }
 
-    // ---------------------------------------------------------------- contee USA
-
-    private bool _countyStarted, _countyReady;
-
-    // Come le altre mappe, si inizializza la prima volta che la scheda viene aperta.
-    private async void CountyMap_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_countyStarted) return;
-        _countyStarted = true;
-        try
-        {
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppPaths.DataDir, "WebView2Counties"));
-            await CountyMap.EnsureCoreWebView2Async(env);
-            var core = CountyMap.CoreWebView2;
-            ServeMapAssets(core);
-            core.Settings.AreDevToolsEnabled = false;
-            core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.NewWindowRequested += (_, args) => { args.Handled = true; MainViewModel.Shell(args.Uri); };
-            core.NavigationStarting += (_, args) =>
-            {
-                if (new Uri(args.Uri).Host == MapHost) return;
-                args.Cancel = true;
-                MainViewModel.Shell(args.Uri);
-            };
-            core.NavigationCompleted += (_, args) =>
-            {
-                if (!args.IsSuccess) return;
-                _countyReady = true;
-                CountyMessage.Visibility = Visibility.Collapsed;
-                PushCounties();
-            };
-            core.Navigate($"https://{MapHost}/counties.html");
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Mappa delle contee non disponibile", ex);
-            CountyMap.Visibility = Visibility.Collapsed;
-            CountyMessage.Text = "La mappa non è disponibile: manca il componente Microsoft Edge WebView2 Runtime.";
-        }
-    }
-
-    // ---------------------------------------------------------------- prefetture giapponesi e province cinesi
-
-    private bool _japanStarted, _chinaStarted, _japanReady, _chinaReady, _italyStarted, _italyReady, _refsStarted, _refsReady;
-
-    private void RefsMap_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_refsStarted) return;
-        _refsStarted = true;
-        StartRegionMap(RefsMap, RefsMessage, "WebView2Refs", "refs", () => _refsReady = true, "refs.html");
-    }
-
-    private void ItalyMap_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_italyStarted) return;
-        _italyStarted = true;
-        StartRegionMap(ItalyMap, ItalyMessage, "WebView2Italy", "it", () => _italyReady = true);
-    }
-
-    private void JapanMap_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_japanStarted) return;
-        _japanStarted = true;
-        StartRegionMap(JapanMap, JapanMessage, "WebView2Japan", "jp", () => _japanReady = true);
-    }
-
-    private void ChinaMap_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_chinaStarted) return;
-        _chinaStarted = true;
-        StartRegionMap(ChinaMap, ChinaMessage, "WebView2China", "cn", () => _chinaReady = true);
-    }
-
-    // Come la mappa delle contee: si inizializza la prima volta che la scheda viene aperta.
-    private async void StartRegionMap(WebView2 view, System.Windows.Controls.TextBlock message, string profile, string set, Action ready,
-        string page = "")
-    {
-        try
-        {
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppPaths.DataDir, profile));
-            await view.EnsureCoreWebView2Async(env);
-            var core = view.CoreWebView2;
-            ServeMapAssets(core);
-            core.Settings.AreDevToolsEnabled = false;
-            core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.NewWindowRequested += (_, args) => { args.Handled = true; MainViewModel.Shell(args.Uri); };
-            core.NavigationStarting += (_, args) =>
-            {
-                if (new Uri(args.Uri).Host == MapHost) return;
-                args.Cancel = true;
-                MainViewModel.Shell(args.Uri);
-            };
-            core.NavigationCompleted += (_, args) =>
-            {
-                if (!args.IsSuccess) return;
-                ready();
-                message.Visibility = Visibility.Collapsed;
-                PushRegions();
-            };
-            core.Navigate(page.Length > 0 ? $"https://{MapHost}/{page}" : $"https://{MapHost}/regions.html?set={set}");
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"Mappa {set} non disponibile", ex);
-            view.Visibility = Visibility.Collapsed;
-            message.Text = "La mappa non è disponibile: manca il componente Microsoft Edge WebView2 Runtime.";
-        }
-    }
-
-    private async void PushRegions()
-    {
-        try
-        {
-            if (_japanReady) await JapanMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("jp")})");
-            if (_chinaReady) await ChinaMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("cn")})");
-            if (_italyReady) await ItalyMap.ExecuteScriptAsync($"regionUpdate({_vm.BuildRegionJson("it")})");
-            if (_refsReady) await RefsMap.ExecuteScriptAsync($"refsUpdate({_vm.BuildRefsJson()})");
-        }
-        catch (Exception ex) { Log.Warn($"Mappa prefetture/province: {ex.Message}"); }
-    }
-
     // ---------------------------------------------------------------- dimensione e posizione della finestra
 
     private sealed record Placement(double Left, double Top, double Width, double Height, bool Maximized);
@@ -389,13 +253,6 @@ public partial class MainWindow : Window
                 new Placement(b.Left, b.Top, b.Width, b.Height, WindowState == WindowState.Maximized)));
         }
         catch (Exception ex) { Log.Warn($"Posizione della finestra non salvata: {ex.Message}"); }
-    }
-
-    private async void PushCounties()
-    {
-        if (!_countyReady) return;
-        try { await CountyMap.ExecuteScriptAsync($"countyUpdate({_vm.BuildCountyJson()})"); }
-        catch (Exception ex) { Log.Warn($"Mappa contee: {ex.Message}"); }
     }
 
     // La mappa si inizializza la prima volta che la scheda viene aperta.

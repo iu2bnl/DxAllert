@@ -7,7 +7,7 @@ reale (spot dal DX cluster) e quelle pianificate.
 
 - **On Air**: gli spot del DX cluster in stile cluster web, con in alto le DXpedition on air negli
   ultimi 15 minuti. Per ogni spot: bandiera, nominativo DX in rosso e spotter in verde, paese e
-  numero DXCC di entrambi in colonne separate, commento, "Già collegata" e, per le DXpedition,
+  numero DXCC di entrambi in colonne separate, commento e, per le DXpedition,
   giorni rimanenti, QSL, distanza, azimut e sito. Di base mostra solo gli spot delle DXpedition
   attive; "Mostra tutti gli spot" li mostra tutti. Ogni nominativo compare una volta per banda e modo,
   con l'ultimo spot ricevuto. Filtri per banda, modo e frequenza; l'imbuto
@@ -29,17 +29,7 @@ reale (spot dal DX cluster) e quelle pianificate.
   la spunta "Vista calendario" per passare dal mese a una tabella dei prossimi 12 mesi. Filtri per
   area e per nome, modo o banda; per ogni contest orari UTC, durata, modi, bande e link al
   regolamento.
-- **Diplomi**: mappe calcolate dal log ADIF importato, ognuna con la sua voce nel menu.
-  - **Contee USA**: contee degli Stati Uniti lavorate per il diploma USA-CA di MARAC (marac.org): totale,
-    prossima classe (USA 500, 1000, …, 3077), avanzamento per stato, contee non riconosciute e città indipendenti.
-  - **Italia**: province italiane lavorate (diploma WAIP dell'ARI), dal riferimento WAIP di Log4OM o dal campo STATE.
-  - **Giappone**: prefetture giapponesi lavorate (diploma WAJA della JARL).
-  - **Cina**: province cinesi lavorate (31 province e regioni più Taiwan, Hong Kong e Macao).
-  - **IIA · WAIL · DLI · IOTA · SOTA · POTA**: isole italiane, fari, laghi, isole IOTA, vette e parchi collegati,
-    con conteggio, conferme e mappa.
 - **QRZ.com**: scheda del nominativo selezionato nel riquadro a destra, ridimensionabile.
-- **Log ADIF**: importando il proprio log, la colonna "Già collegata" indica nominativi ed
-  entità DXCC già fatti, con banda e modo.
 - **Avvisi**: una notifica Windows quando una DXpedition attiva compare on air (una sola
   volta, non a ogni spot).
 
@@ -120,7 +110,7 @@ Tutto in `%AppData%\DXAllert`:
 | File | Contenuto |
 |---|---|
 | `settings.json` | impostazioni |
-| `dxallert.db` | database SQLite: cache delle fonti, storico spot (30 giorni), log ADIF importato |
+| `dxallert.db` | database SQLite: cache delle fonti, storico spot (30 giorni) |
 | `cty.dat` | file delle entità DXCC, aggiornato ogni 7 giorni |
 | `logs\dxallert-AAAAMMGG.log` | log giornaliero (pulsante "Apri log") |
 
@@ -140,8 +130,6 @@ La disinstallazione non cancella questa cartella.
 | K0SWE dxcc-json | `Assets\dxcc.csv` (ricavato una volta) | paese di ciascuna entità, per la bandiera; licenza Apache 2.0 in `Assets\licenses` |
 | flagcdn.com | `Assets\flags` | bandiere (pubblico dominio) |
 | Natural Earth | `Assets\map\countries.js` (ricavato una volta, 1:50m) | confini e nomi italiani degli stati sulla mappa (pubblico dominio) |
-| Natural Earth admin-1 | `Assets\map\italy.js`, `Assets\map\japan.js`, `Assets\map\china.js` (ricavati una volta, 1:10m) | confini di province italiane, prefetture giapponesi e province cinesi (pubblico dominio) |
-| us-atlas (US Census Bureau) | `Assets\map\us-counties.js` | confini delle contee USA (licenza ISC) |
 
 Escluse: **DXMaps** (i termini d'uso vietano l'uso dei dati in programmi) e **DXNews**
 (il dominio non risultava raggiungibile; il modulo `DxNewsSource` è pronto ma spento).
@@ -163,21 +151,6 @@ Utente e password si inseriscono in Impostazioni > QRZ.com.
   si decifra solo con lo stesso utente Windows su quel computer.
 - Ogni nominativo viene chiesto a QRZ una sola volta per sessione di lavoro.
 
-## Log ADIF (già collegati)
-
-In Impostazioni > Log ADIF, "Importa file ADIF…" legge il file `.adi` esportato dal proprio
-programma di log. Nelle schede "On Air", "Attive ora" e "Pianificate" la colonna
-"Già collegata" mostra:
-
-- `✓ 20m FT8 · 15m CW` se quel nominativo è già nel log, con bande e modi;
-- `~ 20m SSB` se nel log c'è solo la sua entità DXCC;
-- niente se è nuova.
-
-Ogni importazione sostituisce la precedente; "Cancella il log importato" la rimuove.
-L'entità DXCC di ogni QSO è ricavata dal nominativo con `cty.dat`, non dal nome scritto nel
-file. Se nel QSO manca la banda si usa la frequenza; il sottomodo (per esempio FT4) ha la
-precedenza sul modo. Modulo `src\DXAllert.Core\AdifParser.cs`.
-
 ## Calendario dei contest
 
 - Le date vengono dalla regola abituale di ogni contest (es. "ultimo fine settimana completo di
@@ -189,65 +162,15 @@ precedenza sul modo. Modulo `src\DXAllert.Core\AdifParser.cs`.
   caricare il feed in un calendario per uso personale. Il feed dà orari esatti e anche i contest
   minori, che compaiono come "Altri".
 
-## Contee USA (MARAC USA-CA)
-
-La scheda legge dal log importato i campi `STATE` e `CNTY` dei QSO con Stati Uniti, Alaska e
-Hawaii (`CNTY` nel formato ADIF `MA,Middlesex`; vanno bene anche `MA, Middlesex` o solo
-`Middlesex` con lo stato in `STATE`). Se il log è stato importato prima della versione 1.0.9 va
-importato di nuovo, perché allora stato e contea non venivano salvati.
-
-Le contee seguono le regole USA-CA (revisione aprile 2025): le contee dei 48 stati, le parrocchie
-della Louisiana, i 4 distretti giudiziari dell'Alaska e le contee storiche del Connecticut. Le
-città indipendenti (Virginia, Baltimore City, St. Louis City) non sono contee: compaiono a parte,
-perché le regole permettono di dichiarare una contea adiacente. Washington DC e i territori non
-fanno parte del diploma.
-
-- Confini: us-atlas 3.0.1 (dati US Census Bureau, licenza ISC), libreria topojson-client (ISC);
-  licenze in `Assets\licenses`.
-- In Alaska ogni borough è assegnato al suo distretto giudiziario: i confini dei distretti seguono
-  quasi sempre quelli dei borough, ma non in ogni dettaglio.
-- Con queste regole le contee sono 3076, una in meno del 3077 che dà il nome al diploma: le
-  regole pubblicate non dicono quale caso particolare MARAC conta in più.
-- I nomi del log sono confrontati ignorando maiuscole, accenti, spazi, punteggiatura e parole come
-  "County" o "Parish" ("Saint" vale "St."); alcuni vecchi nomi sono riconosciuti (Dade →
-  Miami-Dade, Shannon → Oglala Lakota). Le voci che non corrispondono a nessuna contea sono
-  elencate nella scheda.
-
-## Province italiane, prefetture giapponesi e province cinesi
-
-**Italia (WAIP).** La provincia viene dal riferimento WAIP che Log4OM scrive nel file ADIF ("ROMA" vale RM,
-le vecchie sigle FO e PS valgono FC e PU) o dalla sigla di due lettere nel campo `STATE`: dal nominativo
-italiano non si ricava. La mappa ha le 110 province di Natural Earth, con la vecchia suddivisione della Sardegna;
-le sigle del log che non hanno un confine sulla mappa compaiono in un elenco a parte.
-
-**Giappone (WAJA).** La prefettura di un QSO viene dal campo `STATE` del log, che per il Giappone usa la
-numerazione JARL (01 Hokkaido … 10 Tokyo … 47 Okinawa), poi dal riferimento JCC scritto da Log4OM (le prime
-due cifre sono la prefettura), poi dal nominativo solo per il distretto 8 (Hokkaido). I QSO senza nessuno di
-questi dati compaiono nell'elenco «Prefettura non nota».
-
-**Cina.** La provincia viene dal campo `STATE` o dai riferimenti WAPC/CNPA di Log4OM; Taiwan, Hong Kong e
-Macao dall'entità DXCC. Altrimenti è ricavata dal nominativo (cifra del distretto e prima lettera del
-suffisso, per esempio BG7I… = Guangdong) ed è segnata come stima. Lo schema dei nominativi e le regole di
-WAPC e CNPA non sono stati verificati su un documento ufficiale.
-
-## Isole, fari, laghi, vette e parchi
-
-La pagina Diplomi > Isole, parchi, vette conta i riferimenti collegati di ciascun diploma.
-I riferimenti vengono dal file ADIF: da Log4OM (campo `APP_L4ONG_QSO_AWARD_REFERENCES`, se il diploma è attivo
-nel suo Award Manager) e dai campi standard `IOTA`, `SOTA_REF`, `POTA_REF` e `SIG`/`SIG_INFO` (per esempio
-SIG = IIA, SIG_INFO = il riferimento). Un riferimento è verde se almeno un suo QSO è confermato (QSL, LoTW o
-eQSL). Sulla mappa ogni riferimento è nella posizione della stazione collegata scritta nel log (`LAT`/`LON`),
-non in quella ufficiale.
-
 ## Grafica e schermo
 
 Dalla versione 2.0.0 la finestra ha un tema blu notte con accenti ambra e ciano:
 
 - in alto: versione, pulsanti (menu, tema, file di log, pagina GitHub), stato del cluster, ora locale e
   UTC, ingranaggio delle Impostazioni;
-- a sinistra il menu a gruppi richiudibili (DXpedition, Contest, Diplomi, Altro) con la ricerca: Invio apre
+- a sinistra il menu a gruppi richiudibili (DXpedition, Contest, Altro) con la ricerca: Invio apre
   la prima voce trovata. Il pulsante con le tre righe lo nasconde e lascia più spazio alle tabelle;
-- ogni pagina ha titolo, descrizione e i pulsanti «Importa log ADIF» e «Aggiorna adesso».
+- ogni pagina ha titolo, descrizione e il pulsante «Aggiorna adesso».
 
 Il primo avvio della 2.x passa al tema scuro; il tema chiaro resta disponibile dal pulsante in alto o dalle
 Impostazioni, e da lì in poi vale la scelta dell'utente.

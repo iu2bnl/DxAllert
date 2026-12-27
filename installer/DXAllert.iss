@@ -5,7 +5,7 @@
 #define AppName "DXAllert"
 ; build.ps1 passa la versione letta da DXAllert.App.csproj (/DAppVersion=...).
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.0.1"
 #endif
 #define AppExe "dxallert.exe"
 
